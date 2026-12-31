@@ -30,6 +30,7 @@ export default function Overview() {
   const [notesDraft, setNotesDraft] = useState('')
   const [driveDraft, setDriveDraft] = useState('')
   const [vercelDraft, setVercelDraft] = useState('')
+  const [range, setRange] = useState<7 | 30 | 90>(7)
 
   const openTasks = tasks.filter((t) => t.status !== 'Completed')
   const readyContent = content.filter((c) => c.status === 'Ready to Copy')
@@ -67,7 +68,21 @@ export default function Overview() {
     { label: 'Automations Online', value: onlineAutos.length, sub: 'demo mode', icon: Zap, color: '#a78bfa' },
   ]
 
-  const sevenDays = [4, 6, 3, 7, 5, 8, 6]
+  const daysBack = range
+
+  const completedByDay: Record<string, number> = {}
+  tasks.forEach((t) => {
+    if (t.status === 'Completed' && t.dueDate) {
+      completedByDay[t.dueDate] = (completedByDay[t.dueDate] || 0) + 1
+    }
+  })
+
+  const chartDays: { day: string; completed: number }[] = []
+  for (let i = daysBack - 1; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 86_400_000)
+    const dStr = d.toISOString().slice(0, 10)
+    chartDays.push({ day: d.toLocaleDateString(undefined, { weekday: 'short' }), completed: completedByDay[dStr] ?? 0 })
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -197,14 +212,21 @@ export default function Overview() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 }}>
             <h3 style={{ margin: 0, fontSize: 14 }}>Output & Productivity</h3>
             <div style={{ fontSize: 11, color: 'var(--muted)' }}>
-              <button className="btn-ghost" style={{ padding: '2px 6px', fontSize: 10 }}>7d</button>
-              <button className="btn-ghost" style={{ padding: '2px 6px', fontSize: 10 }}>30d</button>
-              <button className="btn-ghost" style={{ padding: '2px 6px', fontSize: 10 }}>90d</button>
+              {([7, 30, 90] as const).map((r) => (
+                <button
+                  key={r}
+                  className="btn-ghost"
+                  style={{ padding: '2px 6px', fontSize: 10, background: range === r ? 'var(--surface2)' : 'transparent' }}
+                  onClick={() => setRange(r)}
+                >
+                  {r}d
+                </button>
+              ))}
             </div>
           </div>
           <div style={{ height: 220 }}>
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={sevenDays.map((v, i) => ({ day: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i], completed: v }))}>
+              <BarChart data={chartDays}>
                 <RTooltip />
                 <XAxis dataKey="day" />
                 <YAxis />
