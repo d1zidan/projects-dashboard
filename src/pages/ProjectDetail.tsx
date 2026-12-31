@@ -93,6 +93,13 @@ export default function ProjectDetail() {
               value={project.driveUrl ?? ''}
               onChange={(e) => updateProject(project.id, { driveUrl: e.target.value })}
             />
+            <input
+              className="input"
+              style={{ marginTop: 8 }}
+              placeholder="Vercel / live link"
+              value={project.vercelUrl ?? ''}
+              onChange={(e) => updateProject(project.id, { vercelUrl: e.target.value })}
+            />
           </div>
           <div>
             <h3 style={{ margin: '0 0 8px', fontSize: 13 }}>Content / Asset Checklist</h3>

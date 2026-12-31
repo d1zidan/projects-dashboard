@@ -29,6 +29,7 @@ export default function Overview() {
   const [goalDraft, setGoalDraft] = useState('')
   const [notesDraft, setNotesDraft] = useState('')
   const [driveDraft, setDriveDraft] = useState('')
+  const [vercelDraft, setVercelDraft] = useState('')
 
   const openTasks = tasks.filter((t) => t.status !== 'Completed')
   const readyContent = content.filter((c) => c.status === 'Ready to Copy')
@@ -39,6 +40,7 @@ export default function Overview() {
     setGoalDraft(p.goal || '')
     setNotesDraft(p.notes || '')
     setDriveDraft(p.driveUrl || '')
+    setVercelDraft(p.vercelUrl || '')
   }
 
   const saveProjectEdit = () => {
@@ -47,6 +49,7 @@ export default function Overview() {
       goal: goalDraft,
       notes: notesDraft,
       driveUrl: driveDraft,
+      vercelUrl: vercelDraft,
     })
     setEditingProject(null)
   }
@@ -142,6 +145,10 @@ export default function Overview() {
             <div>
               <label style={{ fontSize: 11, color: 'var(--muted)', display: 'block', marginBottom: 4 }}>Google Drive link</label>
               <input className="input" placeholder="Google Drive link (spreadsheet/folder)" value={driveDraft} onChange={(e) => setDriveDraft(e.target.value)} />
+            </div>
+            <div>
+              <label style={{ fontSize: 11, color: 'var(--muted)', display: 'block', marginBottom: 4 }}>Vercel / live link</label>
+              <input className="input" placeholder="Vercel / live link" value={vercelDraft} onChange={(e) => setVercelDraft(e.target.value)} />
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
               <Link className="btn-ghost" style={{ fontSize: 11, padding: '6px 10px', display: 'inline-flex', alignItems: 'center', gap: 4, textDecoration: 'none' }} to={`/projects/${editingProject.id}`} onClick={() => setEditingProject(null)}>

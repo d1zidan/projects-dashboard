@@ -27,6 +27,7 @@ export interface Project {
   goal: string
   notes: string
   driveUrl?: string
+  vercelUrl?: string
 }
 
 export interface Task {
@@ -160,6 +161,7 @@ const SEED_PROJECTS: Project[] = [
       'Autonomous investing/trading research agent: alerts, portfolio monitoring, backtesting logs, API health.',
     notes: 'Focus: risk-check cadence, backtest reliability, broker API uptime.',
     driveUrl: '',
+    vercelUrl: 'https://invest-agent-ds-projects-64e9dbc4.vercel.app/',
   },
   {
     id: 'market-pulsas',
@@ -553,7 +555,7 @@ export const useStore = create<AppState>()(
     }),
     {
       name: 'cc-storage',
-      version: 4,
+      version: 5,
       migrate: (persistedState: any) => {
         const state = { ...persistedState }
         // Backfill projectId on notes persisted before version 3
@@ -570,6 +572,13 @@ export const useStore = create<AppState>()(
         state.projects = (persistedState.projects ?? []).map((p: any) => {
           if (p.driveUrl) return p
           return { ...p, driveUrl: seedDriveById[p.id] || undefined }
+        })
+        // Backfill vercelUrl on projects persisted before version 5
+        const seedVercelById: Record<string, string> = {}
+        for (const p of SEED_PROJECTS) seedVercelById[p.id] = p.vercelUrl ?? ''
+        state.projects = (persistedState.projects ?? []).map((p: any) => {
+          if (p.vercelUrl) return p
+          return { ...p, vercelUrl: seedVercelById[p.id] || undefined }
         })
         return state
       },
