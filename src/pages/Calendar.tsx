@@ -41,7 +41,7 @@ void today
     const isToday = dStr === today.toISOString().slice(0, 10)
     const dayEvents = eventsByDay[dStr]
     return (
-      <div key={d} style={{ aspectRatio: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, position: 'relative', border: isToday ? '2px solid var(--ring)' : '1px solid transparent', borderRadius: 8, background: isToday ? 'var(--surface2)' : 'transparent', cursor: 'pointer' }}>
+      <div key={d} style={{ aspectRatio: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, position: 'relative', border: isToday ? '2px solid var(--ring)' : '1px solid transparent', borderRadius: 8, background: isToday ? 'var(--surface2)' : 'transparent', cursor: 'pointer' }} onClick={() => { setDate(dStr); setTime('09:00'); setType('Upload'); setShow(true) }}>
         <div style={{ fontSize: 13, fontWeight: isToday ? 700 : 400 }}>{d}</div>
         {dayEvents?.slice(0, 3).map((e) => (
           <div key={e.id} style={{ fontSize: 10, color: '#4a6cff', lineHeight: 1.2 }}>{e.title}</div>

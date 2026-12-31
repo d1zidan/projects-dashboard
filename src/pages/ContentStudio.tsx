@@ -13,12 +13,17 @@ export default function ContentStudio() {
   const [brand, setBrand] = useState('All')
   const [show, setShow] = useState(false)
   const [title, setTitle] = useState('')
+  const [body, setBody] = useState('')
   const [newBrand, setNewBrand] = useState('Higher Vibes')
   const [copied, setCopied] = useState<string | null>(null)
 
   const filtered = content.filter((c) => brand === 'All' || c.brand === brand)
   const copy = (text: string, key: string) => {
-    navigator.clipboard.writeText(text)
+    try {
+      navigator.clipboard.writeText(text)
+    } catch {
+      // clipboard unavailable (e.g. insecure context) — silently no-op
+    }
     setCopied(key)
     setTimeout(() => setCopied(null), 1500)
   }
@@ -80,7 +85,8 @@ export default function ContentStudio() {
               <select className="input" value={newBrand} onChange={(e) => setNewBrand(e.target.value)}>
                 {BRANDS.map((b) => <option key={b}>{b}</option>)}
               </select>
-              <button className="btn" onClick={() => { if (!title) return; addContent({ brand: newBrand, title, status: 'Idea', body: '', hashtags: [], blocks: [] }); setShow(false); setTitle('') }}>Create</button>
+              <input className="input" placeholder="Body" value={body} onChange={(e) => setBody(e.target.value)} />
+              <button className="btn" onClick={() => { if (!title || !body) return; addContent({ brand: newBrand, title, status: 'Idea', body, hashtags: [], blocks: [] }); setShow(false); setTitle('') }}>Create</button>
             </div>
           </div>
         </div>

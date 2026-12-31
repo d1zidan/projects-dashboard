@@ -103,11 +103,18 @@ export default function ProjectDetail() {
           </div>
           <div>
             <h3 style={{ margin: '0 0 8px', fontSize: 13 }}>Content / Asset Checklist</h3>
-            {['Script','Visuals','Edit','Cut Shorts','Posted'].map((step, i) => (
-              <div key={step} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, padding: '4px 0' }}>
-                <Check size={14} style={{ color: i < (pct / 100) * 5 ? '#22c55e' : 'var(--muted)' }} /> {step}
-              </div>
-            ))}
+            {['Script','Visuals','Edit','Cut Shorts','Posted'].map((step, i) => {
+              const done = i < (pct / 100) * 5
+              return (
+                <button
+                  key={step}
+                  onClick={() => updateProject(project.id, { progress: done ? Math.max(0, i * 20) : Math.min(100, (i + 1) * 20) })}
+                  style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, padding: '4px 0', background: 'none', border: 'none', color: done ? '#22c55e' : 'var(--muted)', cursor: 'pointer', textAlign: 'left' }}
+                >
+                  <Check size={14} style={{ color: done ? '#22c55e' : 'var(--muted)' }} /> {step}
+                </button>
+              )
+            })}
           </div>
         </div>
       )}

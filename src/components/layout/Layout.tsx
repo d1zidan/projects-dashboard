@@ -29,6 +29,8 @@ export default function Layout() {
   const automations = useStore((s) => s.automations)
   const projects = useStore((s) => s.projects)
   const tasks = useStore((s) => s.tasks)
+  const notes = useStore((s) => s.notes)
+  const events = useStore((s) => s.events)
   const addProject = useStore((s) => s.addProject)
   const addTask = useStore((s) => s.addTask)
   const addContent = useStore((s) => s.addContent)
@@ -152,26 +154,66 @@ export default function Layout() {
                   <div>
                     <h4 style={{ margin: '4px 0 8px', fontSize: 12, color: 'var(--muted)' }}>Projects</h4>
                     <ul style={{ margin: 0, padding: '0 8px' }}>
-                      {projects.map((p) => (
+                      {projects
+                        .filter((p) => p.name.toLowerCase().includes(searchTerm.toLowerCase()))
+                        .map((p) => (
                         <li key={p.id} style={{ fontSize: 12, marginBottom: 4 }}>
-                          <a
-                            href={`/projects/${p.id}`}
+                          <Link
+                            to={`/projects/${p.id}`}
                             style={{ color: 'var(--text)', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4 }}
                           >
                             <Briefcase size={12} /> {p.name}
-                          </a>
+                          </Link>
                         </li>
                       ))}
+                      {!projects.some((p) => p.name.toLowerCase().includes(searchTerm.toLowerCase())) && (
+                        <li style={{ fontSize: 12, color: 'var(--muted)' }}>No projects found</li>
+                      )}
                     </ul>
                   </div>
                   <div>
                     <h4 style={{ margin: '4px 0 8px', fontSize: 12, color: 'var(--muted)' }}>Tasks</h4>
                     <ul style={{ margin: 0, padding: '0 8px' }}>
-                      {tasks.filter((t) => t.title.toLowerCase().includes(searchTerm.toLowerCase())).map((t) => (
+                      {tasks
+                        .filter((t) => t.title.toLowerCase().includes(searchTerm.toLowerCase()))
+                        .map((t) => (
                         <li key={t.id} style={{ fontSize: 12, marginBottom: 4 }}>
                           <span style={{ color: 'var(--muted)' }}>•</span> {t.title} ({t.projectId})
                         </li>
                       ))}
+                      {!tasks.some((t) => t.title.toLowerCase().includes(searchTerm.toLowerCase())) && (
+                        <li style={{ fontSize: 12, color: 'var(--muted)' }}>No tasks found</li>
+                      )}
+                    </ul>
+                  </div>
+                  <div>
+                    <h4 style={{ margin: '4px 0 8px', fontSize: 12, color: 'var(--muted)' }}>Notes</h4>
+                    <ul style={{ margin: 0, padding: '0 8px' }}>
+                      {notes
+                        .filter((n) => n.title.toLowerCase().includes(searchTerm.toLowerCase()))
+                        .map((n) => (
+                        <li key={n.id} style={{ fontSize: 12, marginBottom: 4 }}>
+                          <span style={{ color: 'var(--muted)' }}>•</span> {n.title}
+                        </li>
+                      ))}
+                      {!notes.some((n) => n.title.toLowerCase().includes(searchTerm.toLowerCase())) && (
+                        <li style={{ fontSize: 12, color: 'var(--muted)' }}>No notes found</li>
+                      )}
+                    </ul>
+                  </div>
+                  <div>
+                    <h4 style={{ margin: '4px 0 8px', fontSize: 12, color: 'var(--muted)' }}>Events</h4>
+                    <ul style={{ margin: 0, padding: '0 8px' }}>
+                      {events
+                        .filter((e) => e.title.toLowerCase().includes(searchTerm.toLowerCase()))
+                        .map((e) => (
+                        <li key={e.id} style={{ fontSize: 12, marginBottom: 4 }}>
+                          <span style={{ color: 'var(--muted)' }}>•</span> {e.title} ({e.date})
+                        </li>
+                      ))}
+                      {!events.some((e) => e.title.toLowerCase().includes(searchTerm.toLowerCase())) && (
+                        <li style={{ fontSize: 12, color: 'var(--muted)' }}>No events found</li>
+                      )}
                     </ul>
                   </div>
                   <div>
@@ -199,8 +241,8 @@ export default function Layout() {
             <div style={{ position: 'relative' }}>
               <Bell size={14} />
               {automations.filter((a) => a.enabled).length > 0 && (
-                <span style={{ position: 'absolute', top: 2, right: 2, background: '#ef4444', color: 'white', fontSize: 9, width: 14, height: 14, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  •
+                <span style={{ position: 'absolute', top: 2, right: 2, background: '#ef4444', color: 'white', fontSize: 9, width: 14, height: 14, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: 14 }}>
+                  {automations.filter((a) => a.enabled).length}
                 </span>
               )}
             </div>

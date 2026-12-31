@@ -1,6 +1,6 @@
 import { useState, useCallback, lazy, Suspense } from 'react'
 import { useStore } from '../store'
-import { Sparkles, Send } from 'lucide-react'
+import { Sparkles, Send, Plus, Trash2, Pencil } from 'lucide-react'
 
 // Simple local LLM simulation - generates demo responses
 function simulateLocalLLM(userText: string): string {
@@ -41,9 +41,13 @@ export default function Assistant() {
   const addMessage = useStore((s) => s.addMessage)
   const setActiveChat = useStore((s) => s.setActiveChat)
   const addChat = useStore((s) => s.addChat)
+  const renameChat = useStore((s) => s.renameChat)
+  const deleteChat = useStore((s) => s.deleteChat)
   const chat = activeChatId ? chats.find((c) => c.id === activeChatId) : null
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
+  const [editingChat, setEditingChat] = useState<string | null>(null)
+  const [editingTitle, setEditingTitle] = useState('')
 
   const projects = useStore((s) => s.projects)
 
@@ -78,16 +82,42 @@ export default function Assistant() {
 
       <div style={{ display: 'grid', gridTemplateColumns: '240px 1fr', gap: 16, height: '100%', minHeight: 420 }}>
         <div className="card" style={{ padding: 12, overflow: 'auto', height: '100%' }}>
-          <h3 style={{ margin: '0 0 10px', fontSize: 13, color: 'var(--muted)' }}>Chats</h3>
-          {chats.map((c) => (
-            <button
-              key={c.id}
-              onClick={() => setActiveChat(c.id)}
-              style={{ width: '100%', textAlign: 'left', background: activeChatId === c.id ? 'var(--surface2)' : 'transparent', border: '1px solid var(--border)', borderRadius: 8, padding: 8, cursor: 'pointer', display: 'flex', justifyContent: 'space-between' }}
-            >
-              <span style={{ fontSize: 12 }}>{c.title}</span>
-              {activeChatId === c.id && <span style={{ fontSize: 10, color: '#4a6cff' }}>●</span>}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '0 0 10px' }}>
+            <h3 style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>Chats</h3>
+            <button className="btn-ghost" style={{ padding: 4 }} onClick={() => { const id = addChat({ title: 'New chat', messages: [] }); setActiveChat(id) }} title="New chat">
+              <Plus size={14} />
             </button>
+          </div>
+          {chats.map((c) => (
+            <div key={c.id} style={{ display: 'flex', gap: 4, alignItems: 'center', marginBottom: 6 }}>
+              {editingChat === c.id ? (
+                <input
+                  autoFocus
+                  className="input"
+                  value={editingTitle}
+                  onChange={(e) => setEditingTitle(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') { renameChat(c.id, editingTitle.trim() || c.title); setEditingChat(null) }
+                    if (e.key === 'Escape') setEditingChat(null)
+                  }}
+                  onBlur={() => { renameChat(c.id, editingTitle.trim() || c.title); setEditingChat(null) }}
+                  style={{ flex: 1, fontSize: 12 }}
+                />
+              ) : (
+                <button
+                  onClick={() => setActiveChat(c.id)}
+                  style={{ flex: 1, textAlign: 'left', background: activeChatId === c.id ? 'var(--surface2)' : 'transparent', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 8px', cursor: 'pointer', fontSize: 12, color: 'var(--text)' }}
+                >
+                  {c.title}
+                </button>
+              )}
+              <button className="btn-ghost" style={{ padding: 2 }} onClick={() => { setEditingChat(c.id); setEditingTitle(c.title) }} title="Rename">
+                <Pencil size={12} />
+              </button>
+              <button className="btn-ghost" style={{ padding: 2 }} onClick={() => deleteChat(c.id)} title="Delete">
+                <Trash2 size={12} />
+              </button>
+            </div>
           ))}
           {chats.length === 0 && <div style={{ fontSize: 11, color: 'var(--muted)' }}>No chats yet.</div>}
         </div>
