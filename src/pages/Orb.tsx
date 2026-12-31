@@ -6,7 +6,7 @@ export default function Orb() {
 
   return (
     <Canvas>
-      <perspectiveCamera position={[4, 4, 4]} makeDefault />
+      <perspectiveCamera position={[4, 4, 4]} />
       <ambientLight intensity={0.5} />
       <pointLight position={[5, 5, 5]} intensity={0.5} />
       <pointLight position={[-5, -5, 5]} intensity={0.5} color="#4a6cff" />

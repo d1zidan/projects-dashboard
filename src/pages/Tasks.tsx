@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import type { TaskStatus } from '../store'
-import { Plus, Trash2, Kanban, List } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 
 const COLS: TaskStatus[] = ['Todo','In Progress','In Review','Completed']
 
@@ -101,7 +101,7 @@ export default function Tasks() {
                     style={{
                       background: isInCol ? 'var(--surface2)' : 'var(--surface0)', borderRadius: 8, padding: 8, marginBottom: 6,
                       fontSize: 12, userSelect: 'none', cursor: 'grab', opacity: draggingId === t.id ? 0.4 : 1,
-                      ...(draggingId && !isInCol ? 'border: 2px solid var(--accent)' : ''),
+                      ...(draggingId && !isInCol ? { border: '2px solid var(--accent)' } : {}),
                     }}
                     onDragStart={() => setDraggingId(t.id)}
                     onDragEnd={() => { setDraggingId(null); setHoverCol(null) }}
