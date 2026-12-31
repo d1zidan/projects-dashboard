@@ -291,6 +291,7 @@ export default function Layout() {
             </div>
           </div>
         )}
+        </header>
         <main style={{ flex: 1, padding: 20, overflow: 'auto' }}>
           <Outlet />
         </main>
