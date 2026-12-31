@@ -1,10 +1,17 @@
 import { useState, useEffect } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useStore } from '../../store'
+
 import {
   Home, Briefcase, Film, CheckSquare, Zap, Calendar, BookOpen, Sparkles,
   Settings as SettingsIcon, Search, Plus, Bell, PanelLeftClose, PanelLeftOpen, Sun, Moon, X
 } from 'lucide-react'
+
+import {
+  Canvas, ambientLight, pointLight, mesh, sphereGeometry, meshStandardMaterial,
+  icosahedronGeometry
+} from '@react-three/fiber'
+import { OrbitControls } from '@react-three/drei'
 
 const NAV = [
   { to: '/', label: 'Overview', icon: Home },
@@ -107,7 +114,7 @@ export default function Layout() {
             zIndex: 10,
           }}
         >
-          <div style={{ fontWeight: 600, fontSize: 14 }}>{location.pathname === '/' ? 'Overview' : location.pathname.replace('/', '').replace(/-/g, ' ')}</div>
+          <div style={{ fontWeight: 600, fontSize: 14 }}>Overview</div>
           <div style={{ flex: 1 }} />
           <button
           className="btn-ghost"
@@ -234,19 +241,7 @@ export default function Layout() {
             </div>
           </div>
         )}
-          <button onClick={() => setQuickCreateOpen(!quickCreateOpen)} className="btn" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Plus size={14} /> Quick Create
-          </button>
-          <button className="btn-ghost" style={{ padding: 6 }} onClick={() => setNotificationsOpen(!notificationsOpen)}>
-            <div style={{ position: 'relative' }}>
-              <Bell size={14} />
-              {automations.filter((a) => a.enabled).length > 0 && (
-                <span style={{ position: 'absolute', top: 2, right: 2, background: '#ef4444', color: 'white', fontSize: 9, width: 14, height: 14, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: 14 }}>
-                  {automations.filter((a) => a.enabled).length}
-                </span>
-              )}
-            </div>
-          </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
             className="btn-ghost"
             style={{ padding: 6 }}
@@ -254,47 +249,48 @@ export default function Layout() {
           >
             {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
           </button>
-          {notificationsOpen && (
+          <OrbitButton />
+        </div>
+        {notificationsOpen && (
+          <div
+            style={{
+              position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50
+            }}
+            onClick={() => setNotificationsOpen(false)}
+          >
             <div
               style={{
-                position: 'fixed', inset: 0, background: 'rgba(0,0,0,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50
+                position: 'absolute', top: 20, right: 20, background: 'var(--surface)',
+                borderRadius: 12, padding: 20, width: 360, maxHeight: '80vh',
+                overflowY: 'auto', boxShadow: '0 4px 24px rgba(0,0,0,.2)'
               }}
-              onClick={() => setNotificationsOpen(false)}
+              onClick={(e) => e.stopPropagation()}
             >
-              <div
-                style={{
-                  position: 'absolute', top: 20, right: 20, background: 'var(--surface)',
-                  borderRadius: 12, padding: 20, width: 360, maxHeight: '80vh',
-                  overflowY: 'auto', boxShadow: '0 4px 24px rgba(0,0,0,.2)'
-                }}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-                  <h3 style={{ margin: 0, fontSize: 14 }}>Notifications</h3>
-                  <button className="btn-ghost" onClick={() => setNotificationsOpen(false)} style={{ padding: 4 }}>
-                    <X size={14} />
-                  </button>
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
-                  {automations.filter((a) => a.enabled).map((a) => (
-                    <div key={a.id} style={{ display: 'flex', gap: 8, padding: 6, borderBottom: '1px solid var(--border)' }}>
-                      <div>
-                        <div style={{ fontSize: 12, fontWeight: 600 }}>{a.name}</div>
-                        <div style={{ fontSize: 10, color: 'var(--muted)' }}>{a.trigger} • {a.service}</div>
-                      </div>
-                      <div style={{ fontSize: 10, color: 'var(--muted)' }}>
-                        {a.lastRun ? `Last run: ${new Date(a.lastRun).toLocaleTimeString()}` : 'No runs yet'}
-                      </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+                <h3 style={{ margin: 0, fontSize: 14 }}>Notifications</h3>
+                <button className="btn-ghost" onClick={() => setNotificationsOpen(false)} style={{ padding: 4 }}>
+                  <X size={14} />
+                </button>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
+                {automations.filter((a) => a.enabled).map((a) => (
+                  <div key={a.id} style={{ display: 'flex', gap: 8, padding: 6, borderBottom: '1px solid var(--border)' }}>
+                    <div>
+                      <div style={{ fontSize: 12, fontWeight: 600 }}>{a.name}</div>
+                      <div style={{ fontSize: 10, color: 'var(--muted)' }}>{a.trigger} • {a.service}</div>
                     </div>
-                  ))}
-                  {automations.filter((a) => a.enabled).length === 0 && (
-                    <div style={{ fontSize: 12, color: 'var(--muted)' }}>No active automations</div>
-                  )}
-                </div>
+                    <div style={{ fontSize: 10, color: 'var(--muted)' }}>
+                      {a.lastRun ? `Last run: ${new Date(a.lastRun).toLocaleTimeString()}` : 'No runs yet'}
+                    </div>
+                  </div>
+                ))}
+                {automations.filter((a) => a.enabled).length === 0 && (
+                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>No active automations</div>
+                )}
               </div>
             </div>
-          )}
-        </header>
+          </div>
+        )}
         <main style={{ flex: 1, padding: 20, overflow: 'auto' }}>
           <Outlet />
         </main>
@@ -333,5 +329,42 @@ export default function Layout() {
         </div>
       )}
     </div>
+  )
+}
+
+const OrbitButton = () => {
+  const [rotating, setRotating] = useState(false)
+
+  useEffect(() => {
+    setRotating(true)
+  }, [])
+
+  return (
+    <button
+      style={{
+        width: 40, height: 40, padding: 0, background: 'transparent',
+        border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center'
+      }}
+      aria-label="Orbit button"
+      onMouseEnter={() => setRotating(true)}
+      onMouseLeave={() => setRotating(false)}
+    >
+      <Canvas style={{ width: 40, height: 40 }}>
+        <ambientLight intensity={0.5} />
+        <pointLight position={[5, 5, 5]} intensity={0.5} />
+        <pointLight position={[-5, -5, 5]} intensity={0.5} color="#4a6cff" />
+        <mesh>
+          <sphereGeometry args={[2, 64, 64]} />
+          <meshStandardMaterial color="#2563eb" emissive="#4a6cff" emissiveIntensity={0.4} />
+        </mesh>
+        {Array.from({ length: 12 }).map((_, i) => (
+          <mesh key={i}>
+            <icosahedronGeometry args={[0.6, 0]} />
+            <meshStandardMaterial color="#a78bfa" transparent opacity={0.6} />
+          </mesh>
+        ))}
+        <OrbitControls />
+      </Canvas>
+    </button>
   )
 }
