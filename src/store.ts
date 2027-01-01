@@ -233,7 +233,7 @@ const SEED_PROJECTS: Project[] = [
     goal:
       'Standalone Vite + React Three Fiber app with a 3D orbit button and rotating orb visual — projects like Health Code and Higher Vibes grow into this interactive 3D tool.',
     notes: 'Standalone project at ~/Projects/3d-buto-planuotojas. Deployed to Vercel.',
-    vercelUrl: 'https://3d-model-kvartyra.vercel.app/',
+    vercelUrl: 'https://djdvex.github.io/3d-model-kvartyra/index.html',
   },
 ]
 
@@ -600,7 +600,7 @@ export const useStore = create<AppState>()(
         state.projects = (state.projects ?? []).map((p: any) => {
           if (p.id !== '3d-buto-planuotojas') return p
           const { driveUrl: _dropped, ...rest } = p
-          return { ...rest, vercelUrl: 'https://3d-model-kvartyra.vercel.app/' }
+          return { ...rest, vercelUrl: 'https://djdvex.github.io/3d-model-kvartyra/index.html' }
         })
         return state
       },

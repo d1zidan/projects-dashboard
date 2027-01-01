@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useStore } from '../store'
-import { ArrowLeft, Plus, Check, Save, Trash2, MessageSquare } from 'lucide-react'
+import { ArrowLeft, Plus, Check, Save, Trash2, MessageSquare, Layout as LayoutIcon } from 'lucide-react'
 
 export default function ProjectDetail() {
   const { id } = useParams()
@@ -19,7 +19,7 @@ export default function ProjectDetail() {
   const projectTasks = tasks.filter((t) => t.projectId === id)
   const projectNotes = notes.filter((n) => n.projectId === id)
 
-  const [tab, setTab] = useState<'overview' | 'tasks' | 'notes'>('overview')
+  const [tab, setTab] = useState<'overview' | 'tasks' | 'notes' | 'embedded'>('overview')
   const [title, setTitle] = useState('')
   const [due, setDue] = useState('')
   const [noteTitle, setNoteTitle] = useState('')
@@ -74,6 +74,13 @@ export default function ProjectDetail() {
             <MessageSquare size={12} /> Notes ({projectNotes.length})
           </span>
         </button>
+        {project.id === '3d-buto-planuotojas' && (
+          <button style={tabStyle(tab === 'embedded')} onClick={() => setTab('embedded')}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <LayoutIcon size={12} /> Embedded View
+            </span>
+          </button>
+        )}
       </div>
 
       {tab === 'overview' && (
@@ -177,6 +184,16 @@ export default function ProjectDetail() {
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {tab === 'embedded' && project.id === '3d-buto-planuotojas' && (
+        <div className="card" style={{ padding: 0, overflow: 'hidden', height: '70vh' }}>
+          <iframe
+            src={project.vercelUrl}
+            title="Embedded Project"
+            style={{ width: '100%', height: '100%', border: 'none' }}
+          />
         </div>
       )}
     </div>

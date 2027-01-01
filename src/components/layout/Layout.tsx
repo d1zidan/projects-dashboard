@@ -4,7 +4,7 @@ import { useStore } from '../../store'
 
 import {
   Home, Briefcase, Film, CheckSquare, Zap, Calendar, BookOpen, Sparkles,
-  Settings as SettingsIcon, Search, PanelLeftClose, PanelLeftOpen, Sun, Moon, X
+  Settings as SettingsIcon, Search, PanelLeftClose, PanelLeftOpen, Sun, Moon, X, ChevronDown, ChevronRight
 } from 'lucide-react'
 
 import {
@@ -26,6 +26,7 @@ const NAV = [
 
 export default function Layout() {
   const [collapsed, setCollapsed] = useState(false)
+  const [projectsExpanded, setProjectsExpanded] = useState(false)
   const [quickOpen, setQuickOpen] = useState(false)
   const [quickCreateOpen, setQuickCreateOpen] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
@@ -75,24 +76,55 @@ export default function Layout() {
           </button>
         </div>
         {NAV.map((n) => (
-          <Link
-            key={n.to}
-            to={n.to}
-            title={collapsed ? n.label : undefined}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              padding: '8px 10px',
-              borderRadius: 8,
-              fontSize: 13,
-              background: location.pathname === n.to || location.pathname.startsWith(n.to + '/') ? 'var(--surface2)' : 'transparent',
-              color: location.pathname === n.to || location.pathname.startsWith(n.to + '/') ? '#fff' : 'var(--text)',
-            }}
-          >
-            <n.icon size={16} />
-            {!collapsed && <span>{n.label}</span>}
-          </Link>
+          <div key={n.to}>
+            <Link
+              to={n.to}
+              title={collapsed ? n.label : undefined}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                padding: '8px 10px',
+                borderRadius: 8,
+                fontSize: 13,
+                background: location.pathname === n.to || location.pathname.startsWith(n.to + '/') ? 'var(--surface2)' : 'transparent',
+                color: location.pathname === n.to || location.pathname.startsWith(n.to + '/') ? '#fff' : 'var(--text)',
+              }}
+            >
+              <n.icon size={16} />
+              {!collapsed && (
+                <div style={{ display: 'flex', flex: 1, alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span>{n.label}</span>
+                  {n.label === 'Projects' && (
+                    <button
+                      onClick={(e) => { e.preventDefault(); setProjectsExpanded(!projectsExpanded) }}
+                      style={{ background: 'none', border: 'none', padding: 0, color: 'var(--muted)', cursor: 'pointer' }}
+                    >
+                      {projectsExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                    </button>
+                  )}
+                </div>
+              )}
+            </Link>
+            {n.label === 'Projects' && projectsExpanded && !collapsed && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 2, paddingLeft: 24, marginTop: 4 }}>
+                {projects.map((p) => (
+                  <Link
+                    key={p.id}
+                    to={`/projects/${p.id}`}
+                    style={{
+                      padding: '4px 8px', fontSize: 12, borderRadius: 4,
+                      color: location.pathname === `/projects/${p.id}` ? '#fff' : 'var(--muted)',
+                      background: location.pathname === `/projects/${p.id}` ? 'var(--surface2)' : 'transparent',
+                      textDecoration: 'none'
+                    }}
+                  >
+                    {p.name}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
         ))}
         <div style={{ marginTop: 'auto', fontSize: 11, color: 'var(--muted)', textAlign: 'center' }}>
           {!collapsed && 'v1.0 · Demo'}
