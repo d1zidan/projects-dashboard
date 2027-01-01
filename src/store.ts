@@ -567,7 +567,7 @@ export const useStore = create<AppState>()(
     }),
     {
       name: 'cc-storage',
-      version: 6,
+      version: 7,
       migrate: (persistedState: any) => {
         const state = { ...persistedState }
         // Backfill projectId on notes persisted before version 3
@@ -596,11 +596,11 @@ export const useStore = create<AppState>()(
         const persistedIds = new Set((state.projects ?? []).map((p: any) => p.id))
         const missing = SEED_PROJECTS.filter((p) => !persistedIds.has(p.id))
         if (missing.length) state.projects = [...(state.projects ?? []), ...missing]
-        // Drop the project field values that don't apply to it (stale driveUrl from a copied seed row)
+        // Force-correct 3D project fields for anyone who persisted the old (wrong) data
         state.projects = (state.projects ?? []).map((p: any) => {
           if (p.id !== '3d-buto-planuotojas') return p
           const { driveUrl: _dropped, ...rest } = p
-          return rest
+          return { ...rest, vercelUrl: 'https://3d-model-kvartyra.vercel.app/' }
         })
         return state
       },
