@@ -10,7 +10,6 @@ import {
 import {
   Canvas
 } from '@react-three/fiber'
-import { MeshStandardMaterial, IcosahedronGeometry, SphereGeometry, Mesh } from 'three'
 import { OrbitControls } from '@react-three/drei'
 
 const NAV = [
