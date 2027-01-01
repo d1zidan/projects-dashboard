@@ -232,8 +232,8 @@ const SEED_PROJECTS: Project[] = [
     progress: 60,
     goal:
       'Standalone Vite + React Three Fiber app with a 3D orbit button and rotating orb visual — projects like Health Code and Higher Vibes grow into this interactive 3D tool.',
-    notes: 'Standalone project at ~/Projects/3d-buto-planuotojas. Deploy to Vercel so it gets a live URL like the dashboard.',
-    driveUrl: 'https://docs.google.com/spreadsheets/d/1SXBXAAs5oie0U9x0zDq2I6irrEEan7T6CUEMOqWx81Y/edit?usp=drive_link',
+    notes: 'Standalone project at ~/Projects/3d-buto-planuotojas. Deployed to Vercel.',
+    vercelUrl: 'https://projects-dashboard-ten-tau.vercel.app/overview',
   },
 ]
 
@@ -567,7 +567,7 @@ export const useStore = create<AppState>()(
     }),
     {
       name: 'cc-storage',
-      version: 5,
+      version: 6,
       migrate: (persistedState: any) => {
         const state = { ...persistedState }
         // Backfill projectId on notes persisted before version 3
@@ -592,6 +592,14 @@ export const useStore = create<AppState>()(
           if (p.vercelUrl) return p
           return { ...p, vercelUrl: seedVercelById[p.id] || undefined }
         })
+        // Backfill any seed projects missing from persisted state (version 6)
+        const persistedIds = new Set((state.projects ?? []).map((p: any) => p.id))
+        const missing = SEED_PROJECTS.filter((p) => !persistedIds.has(p.id))
+        if (missing.length) state.projects = [...(state.projects ?? []), ...missing]
+        // Remove stale driveUrl copied from other projects for 3d-buto-planuotojas
+        state.projects = (state.projects ?? []).map((p: any) =>
+          p.id === '3d-buto-planuotojas' ? { ...p, driveUrl: '' } : p
+        )
         return state
       },
     } as any
