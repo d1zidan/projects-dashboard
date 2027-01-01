@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store'
+import { serializeDashboardBackup } from '../backup'
 import { Settings as SettingsIcon, Sun, Moon, Download, Trash2, RefreshCw } from 'lucide-react'
 
 export default function Settings() {
@@ -10,33 +11,35 @@ export default function Settings() {
   const [importText, setImportText] = useState('')
   const [importResult, setImportResult] = useState<string | null>(null)
 
+  const [exportResult, setExportResult] = useState<{ ok: boolean; message: string } | null>(null)
+
   const handleExport = () => {
-    const state = useStore.getState()
-    const payload = {
-      theme: state.theme,
-      projects: state.projects,
-      tasks: state.tasks,
-      content: state.content,
-      automations: state.automations,
-      services: state.services,
-      events: state.events,
-      notes: state.notes,
-      chats: state.chats,
-      ts: new Date().toISOString(),
+    try {
+      const now = new Date()
+      const blob = new Blob([serializeDashboardBackup(useStore.getState(), now)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'projects-dashboard-backup-' + now.toISOString().replace(/[:.]/g, '-') + '.json'
+      try {
+        a.click()
+        setExportResult({ ok: true, message: 'Backup download requested. Keep the file in a secure location.' })
+      } finally {
+        setTimeout(() => URL.revokeObjectURL(url), 1000)
+      }
+    } catch {
+      setExportResult({ ok: false, message: 'Backup export failed.' })
     }
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'command-center-export.json'
-    a.click()
-    URL.revokeObjectURL(url)
   }
 
   const handleImport = () => {
     try {
       const parsed = JSON.parse(importText)
-      if (!parsed || typeof parsed !== 'object') throw new Error('bad')
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('bad')
+      if ('format' in parsed || 'version' in parsed || 'state' in parsed) {
+        setImportResult('Invalid legacy import: versioned backup restore is not available yet.')
+        return
+      }
       useStore.setState((st) => ({
         ...st,
         projects: Array.isArray(parsed.projects) ? parsed.projects : st.projects,
@@ -50,7 +53,7 @@ export default function Settings() {
         theme: parsed.theme === 'light' || parsed.theme === 'dark' ? parsed.theme : st.theme,
       }))
       setImportResult('Imported state successfully.')
-    } catch (e) {
+    } catch {
       setImportResult('Invalid JSON.')
     }
   }
@@ -101,12 +104,15 @@ export default function Settings() {
 
       <div className="card" style={{ padding: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-          <Download size={16} /> <span style={{ fontWeight: 600, fontSize: 14 }}>Export / Import</span>
+          <Download size={16} /> <span style={{ fontWeight: 600, fontSize: 14 }}>Data &amp; Backups</span>
         </div>
-        <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
-          <button className="btn" onClick={handleExport}>Export settings JSON</button>
-          <button className="btn-ghost" onClick={handleImport}>Import JSON</button>
+        <p style={{ fontSize: 12, color: 'var(--muted)' }}>Full backup includes all dashboard modules, chats and health data. The JSON file is not encrypted.</p>
+        <div style={{ display: 'flex', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
+          <button className="btn" onClick={handleExport}>Download full backup</button>
+          <button className="btn-ghost" onClick={handleImport}>Import legacy JSON</button>
         </div>
+        {exportResult && <p role={exportResult.ok ? 'status' : 'alert'} style={{ fontSize: 12, color: exportResult.ok ? '#22c55e' : '#ef4444' }}>{exportResult.message}</p>}
+        <p style={{ fontSize: 12, color: 'var(--muted)' }}>Versioned backup restore is coming in a later update. Legacy import can overwrite existing modules.</p>
         <textarea className="input" rows={4} value={importText} onChange={(e) => setImportText(e.target.value)} placeholder="Paste JSON to import…" />
         {importResult && <div style={{ marginTop: 8, fontSize: 12, color: importResult.startsWith('Invalid') ? '#ef4444' : '#22c55e' }}>{importResult}</div>}
       </div>
