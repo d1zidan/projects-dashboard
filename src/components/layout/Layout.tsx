@@ -8,10 +8,10 @@ import {
 } from 'lucide-react'
 
 import {
-  Canvas, ambientLight, pointLight, mesh, sphereGeometry, meshStandardMaterial,
-  icosahedronGeometry
+  Canvas
 } from '@react-three/fiber'
-import { OrbitControls } from '@react-three/drei'
+import { MeshStandardMaterial, IcosahedronGeometry, SphereGeometry, Mesh } from 'three'
+import { OrbitControls, Sphere, Icosahedron } from '@react-three/drei'
 
 const NAV = [
   { to: '/', label: 'Overview', icon: Home },
@@ -354,15 +354,15 @@ const OrbitButton = () => {
         <ambientLight intensity={0.5} />
         <pointLight position={[5, 5, 5]} intensity={0.5} />
         <pointLight position={[-5, -5, 5]} intensity={0.5} color="#4a6cff" />
-        <mesh>
-          <sphereGeometry args={[2, 64, 64]} />
-          <meshStandardMaterial color="#2563eb" emissive="#4a6cff" emissiveIntensity={0.4} />
-        </mesh>
+        <Mesh>
+          <SphereGeometry args={[2, 64, 64]} />
+          <MeshStandardMaterial color="#2563eb" emissive="#4a6cff" emissiveIntensity={0.4} />
+        </Mesh>
         {Array.from({ length: 12 }).map((_, i) => (
-          <mesh key={i}>
-            <icosahedronGeometry args={[0.6, 0]} />
-            <meshStandardMaterial color="#a78bfa" transparent opacity={0.6} />
-          </mesh>
+          <Mesh key={i}>
+            <IcosahedronGeometry args={[0.6, 0]} />
+            <MeshStandardMaterial color="#a78bfa" transparent opacity={0.6} />
+          </Mesh>
         ))}
         <OrbitControls />
       </Canvas>
