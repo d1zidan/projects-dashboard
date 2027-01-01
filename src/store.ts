@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { createJSONStorage, persist } from 'zustand/middleware'
 
 // Polling interval for service health checks (ms)
 export const SERVICE_POLL_INTERVAL = 30000 // 30 seconds
@@ -623,6 +623,7 @@ export const useStore = create<AppState>()(
     }),
     {
       name: 'cc-storage',
+      storage: createJSONStorage(() => globalThis.localStorage),
       version: 8,
       migrate: (persistedState: any) => {
         const state = { ...persistedState }
