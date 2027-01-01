@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../store'
 import { Plus, Copy, Trash2, X } from 'lucide-react'
 
-const BRANDS = ['Higher Vibes','Health Code','Purely Satisfying','Zero to Restored','Market Pulsas']
+const BRANDS = ['Higher Vibes','Health Code','Purely Satisfying','Zero to Restored','Market Pulsas','3D Buto Planuotojas']
 const STATUSES = ['Idea','Scripting','Assets/AI Gen','Editing','Ready to Copy','Published']
 
 export default function ContentStudio() {

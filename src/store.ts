@@ -223,6 +223,18 @@ const SEED_PROJECTS: Project[] = [
     notes: 'Copy blocks live; growing post library.',
     driveUrl: 'https://docs.google.com/spreadsheets/d/1SXBXAAs5oie0U9x0zDq2I6irrEEan7T6CUEMOqWx81Y/edit?usp=drive_link',
   },
+  {
+    id: '3d-buto-planuotojas',
+    name: '3D Buto Planuotojas',
+    category: '3D Orbit Tool',
+    accent: 'blue',
+    status: 'Active',
+    progress: 60,
+    goal:
+      'Standalone Vite + React Three Fiber app with a 3D orbit button and rotating orb visual — projects like Health Code and Higher Vibes grow into this interactive 3D tool.',
+    notes: 'Standalone project at ~/Projects/3d-buto-planuotojas. Deploy to Vercel so it gets a live URL like the dashboard.',
+    driveUrl: 'https://docs.google.com/spreadsheets/d/1SXBXAAs5oie0U9x0zDq2I6irrEEan7T6CUEMOqWx81Y/edit?usp=drive_link',
+  },
 ]
 
 const SEED_TASKS: Task[] = [
@@ -434,7 +446,7 @@ const SEED_CHATS: Chat[] = [
     id: 'chat1',
     title: 'Project planning',
     messages: [
-      { id: 'm1', role: 'assistant', content: 'Hi! I\'m your Command Center assistant. Ask me about any of your 6 projects — Invest-Agent, Market Pulsas, Zero to Restored, Purely Satisfying, Health Code, or Higher Vibes.', ts: new Date().toISOString() },
+      { id: 'm1', role: 'assistant', content: 'Hi! I\'m your Command Center assistant. Ask me about any of your 7 projects — Invest-Agent, Market Pulsas, Zero to Restored, Purely Satisfying, Health Code, Higher Vibes, or 3D Buto Planuotojas.', ts: new Date().toISOString() },
     ],
   },
 ]

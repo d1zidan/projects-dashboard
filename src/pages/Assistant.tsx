@@ -30,7 +30,10 @@ function simulateLocalLLM(userText: string): string {
   if (lower.includes('higher')) {
     return 'Higher Vibes: 50% complete. Copy blocks live, growing post library. Instagram & TikTok mindset/growth brand active.'
   }
-  return `I can help with your projects. Try asking about Invest-Agent, Market Pulsas, Zero to Restored, Purely Satisfying, Health Code, or Higher Vibes.`
+  if (lower.includes('3d') || lower.includes('buto') || lower.includes('orbit')) {
+    return '3D Buto Planuotojas: 60% complete. Standalone Vite + React Three Fiber app with a 3D orbit button and rotating orb visual. Added to the dashboard so it appears alongside Health Code and Higher Vibes.'
+  }
+  return `I can help with your projects. Try asking about Invest-Agent, Market Pulsas, Zero to Restored, Purely Satisfying, Health Code, Higher Vibes, or 3D Buto Planuotojas.`
 }
 
 const Orb = lazy(() => import('./Orb'))
