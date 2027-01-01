@@ -15,61 +15,81 @@ export default function Health() {
     setImporting(true)
     setImportError(null)
     try {
-      const text = await file.text()
-      const rows = parseCSV(text)
-      // Add each row as a health metric
-      const newMetrics = rows.map((row: string[]) => ({
-        id: crypto.randomUUID(),
-        date: row[0] || new Date().toISOString().slice(0, 10),
-        steps: parseInt(row[1]) || null,
-        sleep_hours: parseFloat(row[2]) || null,
-        resting_hr: parseInt(row[3]) || null,
-        avg_hr: parseInt(row[4]) || null,
-        stress_score: parseInt(row[5]) || null,
-        source: 'manual' as const,
-      }))
-      // Store them via the store
-      newMetrics.forEach((m) => addHealthMetric(m as Omit<HealthMetric, 'id'>))
+      if (file.size > 5 * 1024 * 1024) throw new Error('File exceeds 5 MB')
+      const text = (await file.text()).replace(/^\uFEFF/, '')
+      const keys = ['date', 'steps', 'sleep_hours', 'resting_hr', 'avg_hr', 'stress_score'] as const
+      let rows: unknown[]
+      if (/\.json$/i.test(file.name)) {
+        const parsed: unknown = JSON.parse(text)
+        if (!Array.isArray(parsed)) throw new Error('JSON must contain an array of metric objects')
+        rows = parsed
+      } else if (/\.csv$/i.test(file.name)) {
+        const records = parseCSV(text)
+        const header = records.shift()?.map((v) => v.trim())
+        if (!header || header.length !== keys.length || keys.some((k) => !header.includes(k))) {
+          throw new Error('CSV must contain headers: ' + keys.join(', '))
+        }
+        rows = records.map((row, i) => {
+          if (row.length !== header.length) throw new Error('Invalid column count at row ' + (i + 2))
+          return Object.fromEntries(header.map((k, j) => [k, row[j]]))
+        })
+      } else throw new Error('Choose a CSV or JSON file')
+      if (!rows.length) throw new Error('No metrics found')
+      const metrics = rows.map((row, i): Omit<HealthMetric, 'id'> => {
+        if (!row || typeof row !== 'object' || Array.isArray(row)) throw new Error('Invalid record ' + (i + 1))
+        const record = row as Record<string, unknown>
+        const fail = (field: string): never => { throw new Error('Record ' + (i + 1) + ': invalid ' + field) }
+        const date = record.date
+        if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Invalid date at record ' + (i + 1))
+        const parsed = new Date(date + 'T00:00:00Z')
+        if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date || date > today) fail('date')
+        const number = (key: string, max: number, integer = false): number | null => {
+          const raw = record[key]
+          if (raw == null || (typeof raw === 'string' && !raw.trim())) return null
+          if (typeof raw !== 'number' && (typeof raw !== 'string' || !/^\d+(?:\.\d+)?$/.test(raw.trim()))) return fail(key)
+          const value = Number(raw)
+          if (!Number.isFinite(value) || value < 0 || value > max || (integer && !Number.isInteger(value))) return fail(key)
+          return value
+        }
+        const metric = {
+          date, steps: number('steps', 1000000, true), sleep_hours: number('sleep_hours', 24),
+          resting_hr: number('resting_hr', 300, true), avg_hr: number('avg_hr', 300, true),
+          stress_score: number('stress_score', 100), source: 'manual' as const,
+        }
+        if ([metric.steps, metric.sleep_hours, metric.resting_hr, metric.avg_hr, metric.stress_score].every((value) => value == null)) fail('empty metrics')
+        return metric
+      })
+      // Validate the entire file before changing the store.
+      metrics.forEach(addHealthMetric)
     } catch (e) {
-      setImportError('Failed to import CSV file')
-      console.error(e)
+      setImportError(e instanceof Error ? e.message : 'Failed to import file')
     } finally {
       setImporting(false)
     }
   }
 
   const parseCSV = (text: string): string[][] => {
-    const lines = text.split('\n').filter((l: string) => l.trim())
-    if (lines.length === 0) return []
-    // Simple CSV parsing - handle quoted fields and basic splitting
-    return lines.map((line: string) => {
-      const result: string[] = []
-      let i = 0
-      while (i < line.length) {
-        if (line[i] === '"') {
-          // Quoted field
-          i++ // skip opening quote
-          let field = ''
-          while (i < line.length && line[i] !== '"') {
-            field += line[i]
-            i++
-          }
-          if (i < line.length) i++ // skip closing quote
-          result.push(field)
-        } else {
-          // Unquoted field - split on comma
-          let commaIdx = line.indexOf(',', i)
-          if (commaIdx === -1) {
-            result.push(line.substring(i))
-            break
-          } else {
-            result.push(line.substring(i, commaIdx))
-            i = commaIdx + 1
-          }
-        }
-      }
-      return result
-    })
+    const rows: string[][] = []
+    let row: string[] = [], field = '', quoted = false, closed = false
+    const pushField = () => { row.push(field); field = ''; closed = false }
+    const pushRow = () => { pushField(); if (row.some((v) => v.trim())) rows.push(row); row = [] }
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i]
+      if (quoted) {
+        if (c === '"' && text[i + 1] === '"') { field += '"'; i++ }
+        else if (c === '"') { quoted = false; closed = true }
+        else field += c
+      } else if (c === ',') pushField()
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++
+        pushRow()
+      } else if (c === '"' && !field && !closed) quoted = true
+      else if (c === '"' || closed) throw new Error('Malformed CSV quoting')
+      else field += c
+    }
+    if (quoted) throw new Error('Unclosed CSV quote')
+    if (field || row.length || closed) pushRow()
+    return rows
   }
 
   // Use local calendar days, including today, and exclude future dates.
@@ -129,7 +149,7 @@ export default function Health() {
               fontSize: 13,
             }}
           >
-            <FileText className="mr-2" /> Import CSV
+            <FileText className="mr-2" /> Import CSV / JSON
           </button>
         </label>
         {importing && (
@@ -256,7 +276,7 @@ export default function Health() {
       )}
 
       {filtered.length === 0 && (
-        <p style={{ margin: '32px 0', color: '#6b7280' }}>Nėra įkeltų sveikatos metrikų. Naudok "Add metric" funkcionalumo, kad įkeltum duomenis iš Samsung Health.</p>
+        <p style={{ margin: '32px 0', color: '#6b7280' }}>Nėra įkeltų sveikatos metrikų. Importuok standartizuotą CSV arba JSON failą.</p>
       )}
     </div>
   )
