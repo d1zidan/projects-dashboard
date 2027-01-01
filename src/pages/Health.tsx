@@ -1,13 +1,14 @@
 import { useStore } from '../store'
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, CartesianGrid } from 'recharts'
 import { FileText } from 'lucide-react'
 import { localDate, parseHealthImport, filterHealthMetrics, summarizeHealthMetrics } from '../health'
 export default function Health() {
-  const metrics = useStore((s) => s.healthMetrics) || []
+  const metrics = useStore((s) => s.healthMetrics)
   const importHealthMetrics = useStore((s) => s.importHealthMetrics)
   const [selectedPeriod, setSelectedPeriod] = useState<'7d' | '30d' | '90d'>('7d')
 
+  const fileInput = useRef<HTMLInputElement>(null)
   const [importing, setImporting] = useState(false)
   const [importSummary, setImportSummary] = useState<string | null>(null)
   const [importError, setImportError] = useState<string | null>(null)
@@ -29,9 +30,15 @@ export default function Health() {
     }
   }
 
-  const today = localDate(new Date())
+  const [calendarDay, setCalendarDay] = useState(() => localDate(new Date()))
+  useEffect(() => {
+    const refresh = () => setCalendarDay(localDate(new Date()))
+    const timer = window.setInterval(refresh, 30_000)
+    window.addEventListener('focus', refresh)
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', refresh) }
+  }, [])
   const days = { '7d': 7, '30d': 30, '90d': 90 }[selectedPeriod]
-  const filtered = useMemo(() => filterHealthMetrics(metrics, days, new Date()), [metrics, days, today])
+  const filtered = useMemo(() => filterHealthMetrics(metrics, days, new Date(calendarDay + 'T12:00:00')), [metrics, days, calendarDay])
   const { totalSteps, avgSleep, avgHR, avgStress } = summarizeHealthMetrics(filtered)
 
   return (
@@ -44,18 +51,22 @@ export default function Health() {
         <p style={{ margin: '8px 0', color: '#ef4444' }}>{importError}</p>
       )}
       <div style={{ margin: '24px 0' }}>
-        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
           <input
+            ref={fileInput}
             type="file"
             accept=".csv,.json"
             onChange={(e) => {
-              if (e.target.files?.[0]) {
-                handleImport(e.target.files[0])
-              }
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (file) void handleImport(file)
             }}
             style={{ display: 'none' }}
           />
           <button
+            type="button"
+            disabled={importing}
+            onClick={() => fileInput.current?.click()}
             style={{
               padding: '8px 16px',
               background: '#10b981',
@@ -68,7 +79,7 @@ export default function Health() {
           >
             <FileText className="mr-2" /> Import CSV / JSON
           </button>
-        </label>
+        </div>
         {importing && (
           <span style={{ marginLeft: 16, fontSize: 12, color: '#67e8f9' }}>Importing...</span>
         )}
