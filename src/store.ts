@@ -160,6 +160,7 @@ export interface AppState {
   setSimulated: (id: LocalService['id'], online: boolean) => void
   healthMetrics: HealthMetric[]
   addHealthMetric: (m: Omit<HealthMetric, 'id'>) => void
+  importHealthMetrics: (rows: Omit<HealthMetric, 'id'>[]) => { added: number; skipped: number }
   updateHealthMetric: (id: string, m: Partial<HealthMetric>) => void
   deleteHealthMetric: (id: string) => void
   resetHealthMetrics: () => void
@@ -592,6 +593,29 @@ export const useStore = create<AppState>()(
           ),
         })),
       addHealthMetric: (m) => set((s) => ({ healthMetrics: [...s.healthMetrics, { ...m, id: nextId() }] })),
+      importHealthMetrics: (rows) => {
+        let added = 0, skipped = 0
+        set((s) => {
+          const pending = [...s.healthMetrics]
+          const byDate = new Map<string, HealthMetric[]>()
+          for (const m of pending) byDate.set(m.date, [...(byDate.get(m.date) ?? []), m])
+          for (const m of rows) {
+            const existing = byDate.get(m.date) ?? []
+            const identical = (x: HealthMetric) => x.source === m.source &&
+              x.steps === m.steps && x.sleep_hours === m.sleep_hours &&
+              x.resting_hr === m.resting_hr && x.avg_hr === m.avg_hr &&
+              x.stress_score === m.stress_score
+            if (existing.some((x) => !identical(x))) throw new Error('Conflicting metrics for ' + m.date + '; no records imported')
+            if (existing.length) { skipped++; continue }
+            const entry = { ...m, id: nextId() }
+            pending.push(entry)
+            byDate.set(m.date, [entry])
+            added++
+          }
+          return added ? { healthMetrics: pending } : s
+        })
+        return { added, skipped }
+      },
       updateHealthMetric: (id, m) =>
         set((s) => ({ healthMetrics: s.healthMetrics.map((x) => (x.id === id ? { ...x, ...m } : x)) })),
       deleteHealthMetric: (id) => set((s) => ({ healthMetrics: s.healthMetrics.filter((x) => x.id !== id) })),
