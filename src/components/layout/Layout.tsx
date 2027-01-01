@@ -4,14 +4,14 @@ import { useStore } from '../../store'
 
 import {
   Home, Briefcase, Film, CheckSquare, Zap, Calendar, BookOpen, Sparkles,
-  Settings as SettingsIcon, Search, Plus, Bell, PanelLeftClose, PanelLeftOpen, Sun, Moon, X
+  Settings as SettingsIcon, Search, PanelLeftClose, PanelLeftOpen, Sun, Moon, X
 } from 'lucide-react'
 
 import {
   Canvas
 } from '@react-three/fiber'
 import { MeshStandardMaterial, IcosahedronGeometry, SphereGeometry, Mesh } from 'three'
-import { OrbitControls, Sphere, Icosahedron } from '@react-three/drei'
+import { OrbitControls } from '@react-three/drei'
 
 const NAV = [
   { to: '/', label: 'Overview', icon: Home },
@@ -334,12 +334,6 @@ export default function Layout() {
 }
 
 const OrbitButton = () => {
-  const [rotating, setRotating] = useState(false)
-
-  useEffect(() => {
-    setRotating(true)
-  }, [])
-
   return (
     <button
       style={{
