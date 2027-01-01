@@ -467,7 +467,7 @@ const SEED_CHATS: Chat[] = [
   },
 ]
 
-const SEED_HEALTH: HealthMetric[] = [
+const LEGACY_DEMO_HEALTH: HealthMetric[] = [
   { id: 'h1', date: new Date(Date.now() - 6 * 86400_000).toISOString().slice(0, 10), steps: 8420, sleep_hours: 7.3, resting_hr: 62, avg_hr: 71, stress_score: 45, source: 'health_connect' },
   { id: 'h2', date: new Date(Date.now() - 5 * 86400_000).toISOString().slice(0, 10), steps: 3210, sleep_hours: 6.8, resting_hr: 68, avg_hr: 78, stress_score: 62, source: 'health_connect' },
   { id: 'h3', date: new Date(Date.now() - 4 * 86400_000).toISOString().slice(0, 10), steps: 11500, sleep_hours: 8.1, resting_hr: 58, avg_hr: 65, stress_score: 30, source: 'health_connect' },
@@ -488,7 +488,7 @@ const SEED_STATE: Partial<AppState> = {
   notes: SEED_NOTES,
   chats: SEED_CHATS,
   activeChatId: 'chat1',
-  healthMetrics: SEED_HEALTH,
+  healthMetrics: [],
   checkServices: () => {},
 }
 
@@ -595,11 +595,11 @@ export const useStore = create<AppState>()(
       updateHealthMetric: (id, m) =>
         set((s) => ({ healthMetrics: s.healthMetrics.map((x) => (x.id === id ? { ...x, ...m } : x)) })),
       deleteHealthMetric: (id) => set((s) => ({ healthMetrics: s.healthMetrics.filter((x) => x.id !== id) })),
-      resetHealthMetrics: () => set({ healthMetrics: SEED_HEALTH }),
+      resetHealthMetrics: () => set({ healthMetrics: [] }),
     }),
     {
       name: 'cc-storage',
-      version: 7,
+      version: 8,
       migrate: (persistedState: any) => {
         const state = { ...persistedState }
         // Backfill projectId on notes persisted before version 3
@@ -633,6 +633,15 @@ export const useStore = create<AppState>()(
           if (p.id !== '3d-buto-planuotojas') return p
           const { driveUrl: _dropped, ...rest } = p
           return { ...rest, vercelUrl: 'https://djdvex.github.io/3d-model-kvartyra/index.html' }
+        })
+        // Remove only legacy demo records matching the original seed values.
+        const demoById = new Map(LEGACY_DEMO_HEALTH.map((m) => [m.id, m]))
+        state.healthMetrics = (Array.isArray(state.healthMetrics) ? state.healthMetrics : []).filter((m: HealthMetric) => {
+          const demo = demoById.get(m.id)
+          return !demo || m.source !== demo.source ||
+            m.steps !== demo.steps || m.sleep_hours !== demo.sleep_hours ||
+            m.resting_hr !== demo.resting_hr || m.avg_hr !== demo.avg_hr ||
+            m.stress_score !== demo.stress_score
         })
         return state
       },
