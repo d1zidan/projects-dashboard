@@ -2,12 +2,13 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 const storage = new Map()
-globalThis.localStorage = {
+Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
   getItem: key => storage.get(key) ?? null,
   setItem: (key, value) => storage.set(key, value),
   removeItem: key => storage.delete(key),
-}
+} })
 const { useStore } = await import('../src/store.ts')
+assert.ok(useStore.persist, 'Zustand persistence must be initialized')
 const metric = (date, steps = 100) => ({
   date, steps, sleep_hours: null, resting_hr: null,
   avg_hr: null, stress_score: null, source: 'manual',
@@ -37,6 +38,7 @@ test('conflict rolls back entire batch and persisted state', () => {
   load([metric('2026-12-01')])
   const before = structuredClone(rows())
   const persisted = storage.get('cc-storage')
+  assert.ok(persisted, 'Expected persisted state before conflict')
   assert.throws(() => load([metric('2026-12-02'), metric('2026-12-01', 200)]), /Conflicting/)
   assert.deepEqual(rows(), before)
   assert.equal(storage.get('cc-storage'), persisted)
