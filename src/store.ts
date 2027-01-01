@@ -596,10 +596,12 @@ export const useStore = create<AppState>()(
         const persistedIds = new Set((state.projects ?? []).map((p: any) => p.id))
         const missing = SEED_PROJECTS.filter((p) => !persistedIds.has(p.id))
         if (missing.length) state.projects = [...(state.projects ?? []), ...missing]
-        // Remove stale driveUrl copied from other projects for 3d-buto-planuotojas
-        state.projects = (state.projects ?? []).map((p: any) =>
-          p.id === '3d-buto-planuotojas' ? { ...p, driveUrl: '' } : p
-        )
+        // Drop the project field values that don't apply to it (stale driveUrl from a copied seed row)
+        state.projects = (state.projects ?? []).map((p: any) => {
+          if (p.id !== '3d-buto-planuotojas') return p
+          const { driveUrl: _dropped, ...rest } = p
+          return rest
+        })
         return state
       },
     } as any
