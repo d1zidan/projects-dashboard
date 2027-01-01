@@ -72,38 +72,31 @@ export default function Health() {
     })
   }
 
-  // Filter metrics by selected period (memoized for performance)
-  const now = useMemo(() => new Date(), [])
-  const cutoff = useMemo(() => ({
-    '7d': new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000),
-    '30d': new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000),
-    '90d': new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000),
-  }[selectedPeriod]), [now, selectedPeriod])
+  // Use local calendar days, including today, and exclude future dates.
+  const localDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  const now = new Date()
+  const today = localDate(now)
+  const days = { '7d': 7, '30d': 30, '90d': 90 }[selectedPeriod]
+  const firstDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() - days + 1)
+  const cutoff = localDate(firstDay)
+  const filtered = useMemo(() => metrics.filter((m) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(m.date)) return false
+    const parsed = new Date(m.date + 'T00:00:00Z')
+    return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === m.date &&
+      m.date >= cutoff && m.date <= today
+  }).sort((a, b) => a.date.localeCompare(b.date)), [metrics, cutoff, today])
 
-  const filtered = useMemo(() => metrics.filter((m) => new Date(m.date) >= cutoff), [metrics, cutoff])
-
-  const totalSteps = filtered.reduce(
-    (sum, m) => sum + (m.steps || 0),
-    0
-  )
-  const avgSleep = filtered.length > 0
-    ? (filtered.reduce(
-        (sum, m) => sum + (m.sleep_hours || 0),
-        0
-      ) / filtered.length).toFixed(1)
-    : '0'
-  const avgHR = filtered.length > 0
-    ? (filtered.reduce(
-        (sum, m) => sum + (m.avg_hr || 0),
-        0
-      ) / filtered.length).toFixed(0)
-    : '0'
-  const avgStress = filtered.length > 0
-    ? (filtered.reduce(
-        (sum, m) => sum + (m.stress_score || 0),
-        0
-      ) / filtered.length).toFixed(0)
-    : '0'
+  const validNumbers = (key: 'steps' | 'sleep_hours' | 'avg_hr' | 'stress_score') =>
+    filtered.map((m) => m[key]).filter((v): v is number => typeof v === 'number' && Number.isFinite(v))
+  const average = (key: 'sleep_hours' | 'avg_hr' | 'stress_score', digits: number) => {
+    const values = validNumbers(key)
+    return values.length ? (values.reduce((sum, v) => sum + v, 0) / values.length).toFixed(digits) : null
+  }
+  const steps = validNumbers('steps')
+  const totalSteps = steps.length ? steps.reduce((sum, v) => sum + v, 0) : null
+  const avgSleep = average('sleep_hours', 1)
+  const avgHR = average('avg_hr', 0)
+  const avgStress = average('stress_score', 0)
 
   return (
     <div style={{ padding: 20, maxWidth: 1200, margin: '0 auto' }}>
@@ -195,19 +188,19 @@ export default function Health() {
         <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', background: '#f3f4f6' }}>
           <div style={{ borderRadius: 12, padding: 20, border: '1px solid #e5e7eb', background: '#fff' }}>
             <div style={{ fontSize: 14, color: '#6b7280', marginBottom: 8 }}>Sleep (hours)</div>
-            <div style={{ fontSize: 28, fontWeight: 600 }}>{avgSleep}h</div>
+            <div style={{ fontSize: 28, fontWeight: 600 }}>{avgSleep === null ? '—' : avgSleep + 'h'}</div>
           </div>
           <div style={{ borderRadius: 12, padding: 20, border: '1px solid #e5e7eb', background: '#fff' }}>
             <div style={{ fontSize: 14, color: '#6b7280', marginBottom: 8 }}>Steps</div>
-            <div style={{ fontSize: 28, fontWeight: 600 }}>{totalSteps.toLocaleString()}</div>
+            <div style={{ fontSize: 28, fontWeight: 600 }}>{totalSteps?.toLocaleString() ?? '—'}</div>
           </div>
           <div style={{ borderRadius: 12, padding: 20, border: '1px solid #e5e7eb', background: '#fff' }}>
             <div style={{ fontSize: 14, color: '#6b7280', marginBottom: 8 }}>HR (bpm)</div>
-            <div style={{ fontSize: 28, fontWeight: 600 }}>{avgHR}</div>
+            <div style={{ fontSize: 28, fontWeight: 600 }}>{avgHR ?? '—'}</div>
           </div>
           <div style={{ borderRadius: 12, padding: 20, border: '1px solid #e5e7eb', background: '#fff' }}>
             <div style={{ fontSize: 14, color: '#6b7280', marginBottom: 8 }}>Stress</div>
-            <div style={{ fontSize: 28, fontWeight: 600 }}>{avgStress}</div>
+            <div style={{ fontSize: 28, fontWeight: 600 }}>{avgStress ?? '—'}</div>
           </div>
         </div>
       </div>
@@ -250,11 +243,11 @@ export default function Health() {
               {filtered.map((m) => (
                 <tr key={m.id} style={{ borderBottom: '1px solid #e5e7eb' }}>
                   <td style={{ padding: 12, fontFamily: 'monospace' }}>{m.date}</td>
-                  <td style={{ padding: 12, textAlign: 'right' }}>{(m.steps || 0).toLocaleString()}</td>
-                  <td style={{ padding: 12, textAlign: 'right' }}>{(m.sleep_hours || 0).toFixed(1)}</td>
-                  <td style={{ padding: 12, textAlign: 'right' }}>{(m.resting_hr || 0)}</td>
-                  <td style={{ padding: 12, textAlign: 'right' }}>{(m.avg_hr || 0)}</td>
-                  <td style={{ padding: 12, textAlign: 'right' }}>{(m.stress_score || 0)}</td>
+                  <td style={{ padding: 12, textAlign: 'right' }}>{m.steps?.toLocaleString() ?? '—'}</td>
+                  <td style={{ padding: 12, textAlign: 'right' }}>{m.sleep_hours?.toFixed(1) ?? '—'}</td>
+                  <td style={{ padding: 12, textAlign: 'right' }}>{m.resting_hr ?? '—'}</td>
+                  <td style={{ padding: 12, textAlign: 'right' }}>{m.avg_hr ?? '—'}</td>
+                  <td style={{ padding: 12, textAlign: 'right' }}>{m.stress_score ?? '—'}</td>
                 </tr>
               ))}
             </tbody>
