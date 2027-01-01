@@ -233,7 +233,7 @@ const SEED_PROJECTS: Project[] = [
     goal:
       'Standalone Vite + React Three Fiber app with a 3D orbit button and rotating orb visual — projects like Health Code and Higher Vibes grow into this interactive 3D tool.',
     notes: 'Standalone project at ~/Projects/3d-buto-planuotojas. Deployed to Vercel.',
-    vercelUrl: 'https://projects-dashboard-ten-tau.vercel.app/overview',
+    vercelUrl: 'https://3d-model-kvartyra.vercel.app/',
   },
 ]
 
