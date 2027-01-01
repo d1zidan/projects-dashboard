@@ -4,7 +4,7 @@ import { useStore } from '../../store'
 
 import {
   Home, Briefcase, Film, CheckSquare, Zap, Calendar, BookOpen, Sparkles,
-  Settings as SettingsIcon, Search, PanelLeftClose, PanelLeftOpen, Sun, Moon, X, ChevronDown, ChevronRight
+  Settings as SettingsIcon, Search, PanelLeftClose, PanelLeftOpen, Heart, Sun, Moon, X, ChevronDown, ChevronRight
 } from 'lucide-react'
 
 import {
@@ -22,6 +22,7 @@ const NAV = [
   { to: '/knowledge', label: 'Knowledge Hub', icon: BookOpen },
   { to: '/assistant', label: 'AI Assistant', icon: Sparkles },
   { to: '/settings', label: 'Settings', icon: SettingsIcon },
+  { to: '/health', label: 'Health / Sveikata', icon: Heart },
 ]
 
 export default function Layout() {

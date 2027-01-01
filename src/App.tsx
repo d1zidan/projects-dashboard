@@ -15,7 +15,7 @@ import CalendarPage from './pages/Calendar'
 import Knowledge from './pages/Knowledge'
 import Assistant from './pages/Assistant'
 import Settings from './pages/Settings'
-
+import Health from './pages/Health'
 export default function App() {
   return (
     <BrowserRouter>
@@ -32,6 +32,7 @@ export default function App() {
           <Route path="knowledge" element={<Knowledge />} />
           <Route path="assistant" element={<Assistant />} />
           <Route path="settings" element={<Settings />} />
+          <Route path="health" element={<Health />} />
           <Route path="*" element={<Navigate to="/overview" replace />} />
         </Route>
       </Routes>

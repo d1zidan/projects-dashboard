@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useStore } from '../store'
-import { ArrowLeft, Plus, Check, Save, Trash2, MessageSquare, Layout as LayoutIcon } from 'lucide-react'
+import {
+  ArrowLeft, Plus, Check, Save, Trash2, MessageSquare, Layout as LayoutIcon
+} from 'lucide-react'
 
 export default function ProjectDetail() {
   const { id } = useParams()
@@ -196,6 +198,7 @@ export default function ProjectDetail() {
           />
         </div>
       )}
+
     </div>
   )
 }

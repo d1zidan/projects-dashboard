@@ -17,6 +17,17 @@ export type ContentStatus =
 export type Priority = 'High' | 'Medium' | 'Low'
 export type Theme = 'light' | 'dark'
 
+export interface HealthMetric {
+  id: string
+  date: string // YYYY-MM-DD
+  steps: number | null
+  sleep_hours: number | null
+  resting_hr: number | null
+  avg_hr: number | null
+  stress_score: number | null
+  source: 'health_connect' | 'manual' | 'export'
+}
+
 export interface Project {
   id: ProjectId
   name: string
@@ -147,6 +158,11 @@ export interface AppState {
   addMessage: (chatId: string, m: Omit<AIMessage, 'id' | 'ts'>) => void
   resetState: () => void
   setSimulated: (id: LocalService['id'], online: boolean) => void
+  healthMetrics: HealthMetric[]
+  addHealthMetric: (m: Omit<HealthMetric, 'id'>) => void
+  updateHealthMetric: (id: string, m: Partial<HealthMetric>) => void
+  deleteHealthMetric: (id: string) => void
+  resetHealthMetrics: () => void
 }
 
 const SEED_PROJECTS: Project[] = [
@@ -451,6 +467,16 @@ const SEED_CHATS: Chat[] = [
   },
 ]
 
+const SEED_HEALTH: HealthMetric[] = [
+  { id: 'h1', date: new Date(Date.now() - 6 * 86400_000).toISOString().slice(0, 10), steps: 8420, sleep_hours: 7.3, resting_hr: 62, avg_hr: 71, stress_score: 45, source: 'health_connect' },
+  { id: 'h2', date: new Date(Date.now() - 5 * 86400_000).toISOString().slice(0, 10), steps: 3210, sleep_hours: 6.8, resting_hr: 68, avg_hr: 78, stress_score: 62, source: 'health_connect' },
+  { id: 'h3', date: new Date(Date.now() - 4 * 86400_000).toISOString().slice(0, 10), steps: 11500, sleep_hours: 8.1, resting_hr: 58, avg_hr: 65, stress_score: 30, source: 'health_connect' },
+  { id: 'h4', date: new Date(Date.now() - 3 * 86400_000).toISOString().slice(0, 10), steps: 5600, sleep_hours: 5.9, resting_hr: 70, avg_hr: 75, stress_score: 55, source: 'health_connect' },
+  { id: 'h5', date: new Date(Date.now() - 2 * 86400_000).toISOString().slice(0, 10), steps: 9800, sleep_hours: 7.6, resting_hr: 61, avg_hr: 68, stress_score: 38, source: 'health_connect' },
+  { id: 'h6', date: new Date(Date.now() - 1 * 86400_000).toISOString().slice(0, 10), steps: 2100, sleep_hours: 4.2, resting_hr: 73, avg_hr: 80, stress_score: 70, source: 'health_connect' },
+  { id: 'h7', date: new Date().toISOString().slice(0, 10), steps: 6700, sleep_hours: 6.5, resting_hr: 64, avg_hr: 70, stress_score: 50, source: 'health_connect' },
+]
+
 const SEED_STATE: Partial<AppState> = {
   theme: 'dark',
   projects: SEED_PROJECTS,
@@ -462,6 +488,7 @@ const SEED_STATE: Partial<AppState> = {
   notes: SEED_NOTES,
   chats: SEED_CHATS,
   activeChatId: 'chat1',
+  healthMetrics: SEED_HEALTH,
   checkServices: () => {},
 }
 
@@ -564,6 +591,11 @@ export const useStore = create<AppState>()(
               : c
           ),
         })),
+      addHealthMetric: (m) => set((s) => ({ healthMetrics: [...s.healthMetrics, { ...m, id: nextId() }] })),
+      updateHealthMetric: (id, m) =>
+        set((s) => ({ healthMetrics: s.healthMetrics.map((x) => (x.id === id ? { ...x, ...m } : x)) })),
+      deleteHealthMetric: (id) => set((s) => ({ healthMetrics: s.healthMetrics.filter((x) => x.id !== id) })),
+      resetHealthMetrics: () => set({ healthMetrics: SEED_HEALTH }),
     }),
     {
       name: 'cc-storage',

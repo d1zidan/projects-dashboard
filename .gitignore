@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Health data exports - do not commit sensitive health data to public repo
+*.csv
+*.json
+health-exports/
