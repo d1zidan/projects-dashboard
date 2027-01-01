@@ -341,22 +341,20 @@ const OrbitButton = () => {
         border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center'
       }}
       aria-label="Orbit button"
-      onMouseEnter={() => setRotating(true)}
-      onMouseLeave={() => setRotating(false)}
     >
       <Canvas style={{ width: 40, height: 40 }}>
         <ambientLight intensity={0.5} />
         <pointLight position={[5, 5, 5]} intensity={0.5} />
         <pointLight position={[-5, -5, 5]} intensity={0.5} color="#4a6cff" />
-        <Mesh>
-          <SphereGeometry args={[2, 64, 64]} />
-          <MeshStandardMaterial color="#2563eb" emissive="#4a6cff" emissiveIntensity={0.4} />
-        </Mesh>
+        <mesh>
+          <sphereGeometry args={[2, 64, 64]} />
+          <meshStandardMaterial color="#2563eb" emissive="#4a6cff" emissiveIntensity={0.4} />
+        </mesh>
         {Array.from({ length: 12 }).map((_, i) => (
-          <Mesh key={i}>
-            <IcosahedronGeometry args={[0.6, 0]} />
-            <MeshStandardMaterial color="#a78bfa" transparent opacity={0.6} />
-          </Mesh>
+          <mesh key={i}>
+            <icosahedronGeometry args={[0.6, 0]} />
+            <meshStandardMaterial color="#a78bfa" transparent opacity={0.6} />
+          </mesh>
         ))}
         <OrbitControls />
       </Canvas>
