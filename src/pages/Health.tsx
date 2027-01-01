@@ -5,15 +5,17 @@ import { FileText } from 'lucide-react'
 import type { HealthMetric } from '../store'
 export default function Health() {
   const metrics = useStore((s) => s.healthMetrics) || []
-  const addHealthMetric = useStore((s) => s.addHealthMetric)
+  const importHealthMetrics = useStore((s) => s.importHealthMetrics)
   const [selectedPeriod, setSelectedPeriod] = useState<'7d' | '30d' | '90d'>('7d')
 
   const [importing, setImporting] = useState(false)
+  const [importSummary, setImportSummary] = useState<string | null>(null)
   const [importError, setImportError] = useState<string | null>(null)
 
   const handleImport = async (file: File) => {
     setImporting(true)
     setImportError(null)
+    setImportSummary(null)
     try {
       if (file.size > 5 * 1024 * 1024) throw new Error('File exceeds 5 MB')
       const text = (await file.text()).replace(/^\uFEFF/, '')
@@ -60,7 +62,8 @@ export default function Health() {
         return metric
       })
       // Validate the entire file before changing the store.
-      metrics.forEach(addHealthMetric)
+      const { added, skipped } = importHealthMetrics(metrics)
+      setImportSummary(`Imported: ${added}; duplicates skipped: ${skipped}`)
     } catch (e) {
       setImportError(e instanceof Error ? e.message : 'Failed to import file')
     } finally {
@@ -123,6 +126,7 @@ export default function Health() {
       <h1 style={{ margin: '0 0 24px', fontSize: 24 }}>Sveikata / Health Dashboard</h1>
 
       {/* CSV Import */}
+      {importSummary && <p role="status">{importSummary}</p>}
       {importError && (
         <p style={{ margin: '8px 0', color: '#ef4444' }}>{importError}</p>
       )}
