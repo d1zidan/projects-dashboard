@@ -1,7 +1,7 @@
 import { useStore } from '../store'
 import { useState, useMemo, useEffect, useRef } from 'react'
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, CartesianGrid } from 'recharts'
-import { FileText } from 'lucide-react'
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, CartesianGrid } from 'recharts'
+import { FileText, Footprints, Moon, HeartPulse, Activity } from 'lucide-react'
 import { localDate, parseHealthImport, filterHealthMetrics, summarizeHealthMetrics } from '../health'
 export default function Health() {
   const metrics = useStore((s) => s.healthMetrics)
@@ -41,171 +41,107 @@ export default function Health() {
   const filtered = useMemo(() => filterHealthMetrics(metrics, days, new Date(calendarDay + 'T12:00:00')), [metrics, days, calendarDay])
   const { totalSteps, avgSleep, avgHR, avgStress } = summarizeHealthMetrics(filtered)
 
+  const kpis = [
+    { label: 'Steps', value: totalSteps?.toLocaleString() ?? '—', sub: 'Total steps', icon: Footprints, color: '#3b82f6' },
+    { label: 'Sleep', value: avgSleep === null ? '—' : avgSleep + ' h', sub: 'Daily average', icon: Moon, color: '#a78bfa' },
+    { label: 'Heart rate', value: avgHR === null ? '—' : avgHR + ' bpm', sub: 'Daily average', icon: HeartPulse, color: '#f43f5e' },
+    { label: 'Stress', value: avgStress ?? '—', sub: 'Average score', icon: Activity, color: '#10b981' },
+  ]
+  const charts = [
+    { title: 'Daily steps', key: 'steps', unit: '', color: '#3b82f6' },
+    { title: 'Sleep duration', key: 'sleep_hours', unit: ' h', color: '#a78bfa' },
+    { title: 'Heart rate', key: 'avg_hr', unit: ' bpm', color: '#f43f5e' },
+    { title: 'Stress trend', key: 'stress_score', unit: '', color: '#10b981' },
+  ]
+  const axis = { stroke: 'var(--muted)', fontSize: 11 }
+  const tooltip = { background: 'var(--surface2)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--text)' }
+  const cell = { padding: '10px 12px', textAlign: 'right' as const }
   return (
-    <div style={{ padding: 20, maxWidth: 1200, margin: '0 auto' }}>
-      <h1 style={{ margin: '0 0 24px', fontSize: 24 }}>Sveikata / Health Dashboard</h1>
-
-      {/* CSV Import */}
-      {importSummary && <p role="status">{importSummary}</p>}
-      {importError && (
-        <p style={{ margin: '8px 0', color: '#ef4444' }}>{importError}</p>
-      )}
-      <div style={{ margin: '24px 0' }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".csv,.json"
-            onChange={(e) => {
-              const file = e.target.files?.[0]
-              e.target.value = ''
-              if (file) void handleImport(file)
-            }}
-            style={{ display: 'none' }}
-          />
-          <button
-            type="button"
-            disabled={importing}
-            onClick={() => fileInput.current?.click()}
-            style={{
-              padding: '8px 16px',
-              background: '#10b981',
-              color: '#fff',
-              borderRadius: 6,
-              border: 'none',
-              cursor: 'pointer',
-              fontSize: 13,
-            }}
-          >
-            <FileText className="mr-2" /> Import CSV / JSON
-          </button>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+        <div>
+          <h1 style={{ margin: 0, fontSize: 20 }}>Sveikata / Health</h1>
+          <p style={{ margin: '8px 0 0', color: 'var(--muted)', fontSize: 13 }}>Health metrics — local data.</p>
         </div>
-        {importing && (
-          <span style={{ marginLeft: 16, fontSize: 12, color: '#67e8f9' }}>Importing...</span>
-        )}
-      </div>
-
-      {/* Period selector */}
-      <div style={{ margin: '24px 0', display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-        <button
-          onClick={() => setSelectedPeriod('7d')}
-          style={{
-            padding: '8px 16px',
-            background: selectedPeriod === '7d' ? '#3b82f6' : 'transparent',
-            color: selectedPeriod === '7d' ? '#fff' : '#3f3f3f',
-            borderRadius: 6,
-            border: 'none',
-            cursor: 'pointer',
-            fontSize: 13,
-          }}
-        >
-          7 days
-        </button>
-        <button
-          onClick={() => setSelectedPeriod('30d')}
-          style={{
-            padding: '8px 16px',
-            background: selectedPeriod === '30d' ? '#3b82f6' : 'transparent',
-            color: selectedPeriod === '30d' ? '#fff' : '#3f3f3f',
-            borderRadius: 6,
-            border: 'none',
-            cursor: 'pointer',
-            fontSize: 13,
-          }}
-        >
-          30 days
-        </button>
-        <button
-          onClick={() => setSelectedPeriod('90d')}
-          style={{
-            padding: '8px 16px',
-            background: selectedPeriod === '90d' ? '#3b82f6' : 'transparent',
-            color: selectedPeriod === '90d' ? '#fff' : '#3f3f3f',
-            borderRadius: 6,
-            border: 'none',
-            cursor: 'pointer',
-            fontSize: 13,
-          }}
-        >
-          90 days
+        <input ref={fileInput} type="file" accept=".csv,.json" style={{ display: 'none' }} onChange={(e) => {
+          const file = e.target.files?.[0]
+          e.target.value = ''
+          if (file) void handleImport(file)
+        }} />
+        <button className="btn" type="button" disabled={importing} onClick={() => fileInput.current?.click()} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <FileText size={14} /> {importing ? 'Importing...' : 'Import CSV / JSON'}
         </button>
       </div>
-
-      {/* KPI Cards - responsive grid */}
-      <div style={{ margin: '24px 0' }}>
-        <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', background: '#f3f4f6' }}>
-          <div style={{ borderRadius: 12, padding: 20, border: '1px solid #e5e7eb', background: '#fff' }}>
-            <div style={{ fontSize: 14, color: '#6b7280', marginBottom: 8 }}>Sleep (hours)</div>
-            <div style={{ fontSize: 28, fontWeight: 600 }}>{avgSleep === null ? '—' : avgSleep + 'h'}</div>
-          </div>
-          <div style={{ borderRadius: 12, padding: 20, border: '1px solid #e5e7eb', background: '#fff' }}>
-            <div style={{ fontSize: 14, color: '#6b7280', marginBottom: 8 }}>Steps</div>
-            <div style={{ fontSize: 28, fontWeight: 600 }}>{totalSteps?.toLocaleString() ?? '—'}</div>
-          </div>
-          <div style={{ borderRadius: 12, padding: 20, border: '1px solid #e5e7eb', background: '#fff' }}>
-            <div style={{ fontSize: 14, color: '#6b7280', marginBottom: 8 }}>HR (bpm)</div>
-            <div style={{ fontSize: 28, fontWeight: 600 }}>{avgHR ?? '—'}</div>
-          </div>
-          <div style={{ borderRadius: 12, padding: 20, border: '1px solid #e5e7eb', background: '#fff' }}>
-            <div style={{ fontSize: 14, color: '#6b7280', marginBottom: 8 }}>Stress</div>
-            <div style={{ fontSize: 28, fontWeight: 600 }}>{avgStress ?? '—'}</div>
-          </div>
+      {importSummary && <p role="status" style={{ margin: 0, fontSize: 13, color: 'var(--text)' }}>{importSummary}</p>}
+      {importError && <p role="alert" style={{ margin: 0, fontSize: 13, color: 'var(--text)', borderLeft: '3px solid #ef4444', paddingLeft: 10 }}>{importError}</p>}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+        <h2 style={{ margin: 0, fontSize: 14 }}>Health overview</h2>
+        <div style={{ display: 'flex', gap: 6 }}>
+          {(['7d', '30d', '90d'] as const).map(period => (
+            <button key={period} type="button" className="btn-ghost" aria-pressed={selectedPeriod === period} onClick={() => setSelectedPeriod(period)} style={{ background: selectedPeriod === period ? 'var(--surface2)' : 'transparent', borderColor: selectedPeriod === period ? 'var(--ring)' : 'var(--border)' }}>{period}</button>
+          ))}
         </div>
       </div>
-
-      {/* Recharts BarChart */}
-      {filtered.length > 0 && (
-        <ResponsiveContainer width="100%" height={400}>
-          <BarChart data={filtered} margin={{ top: 20, right: 30, left: 0, bottom: 30 }}>
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis
-              dataKey="date"
-              stroke={ '#888' }
-              strokeWidth={1}
-              label={{ value: 'Date', fontSize: 12 }} />
-            <YAxis
-              label={{ value: 'Count / Value', fontSize: 12 }} />
-            <Tooltip />
-            <Legend />
-            <Bar dataKey="steps" name="Steps" fill="#3b82f6" />
-            <Bar dataKey="stress_score" name="Stress" fill="#ef4444" />
-          </BarChart>
-        </ResponsiveContainer>
-      )}
-
-      {/* Detailed metrics table */}
-      {filtered.length > 0 && (
-        <div style={{ margin: '32px 0', overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
-            <thead>
-              <tr style={{ background: '#f3f4f6', color: '#374151' }}>
-                <th style={{ padding: 12, textAlign: 'left' }}>Date</th>
-                <th style={{ padding: 12, textAlign: 'left' }}>Steps</th>
-                <th style={{ padding: 12, textAlign: 'left' }}>Sleep (h)</th>
-                <th style={{ padding: 12, textAlign: 'left' }}>Resting HR</th>
-                <th style={{ padding: 12, textAlign: 'left' }}>Avg HR</th>
-                <th style={{ padding: 12, textAlign: 'left' }}>Stress</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((m) => (
-                <tr key={m.id} style={{ borderBottom: '1px solid #e5e7eb' }}>
-                  <td style={{ padding: 12, fontFamily: 'monospace' }}>{m.date}</td>
-                  <td style={{ padding: 12, textAlign: 'right' }}>{m.steps?.toLocaleString() ?? '—'}</td>
-                  <td style={{ padding: 12, textAlign: 'right' }}>{m.sleep_hours?.toFixed(1) ?? '—'}</td>
-                  <td style={{ padding: 12, textAlign: 'right' }}>{m.resting_hr ?? '—'}</td>
-                  <td style={{ padding: 12, textAlign: 'right' }}>{m.avg_hr ?? '—'}</td>
-                  <td style={{ padding: 12, textAlign: 'right' }}>{m.stress_score ?? '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))', gap: 12 }}>
+        {kpis.map(k => (
+          <div key={k.label} className="card" style={{ padding: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{ width: 34, height: 34, flexShrink: 0, borderRadius: 8, background: k.color + '1a', color: k.color, display: 'grid', placeItems: 'center' }}><k.icon size={16} /></div>
+            <div><div style={{ fontSize: 18, fontWeight: 700 }}>{k.value}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>{k.label}</div><div style={{ fontSize: 10, color: 'var(--muted)' }}>{k.sub}</div></div>
+          </div>
+        ))}
+      </div>
+      {filtered.length > 0 ? <>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 12 }}>
+          {charts.map(c => (
+            <section key={c.key} className="card" style={{ padding: 16, minWidth: 0 }}>
+              <h3 style={{ margin: '0 0 12px', fontSize: 14 }}>{c.title}</h3>
+              <div style={{ height: 220 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  {c.key === 'steps' ? (
+                    <BarChart data={filtered}>
+                      <CartesianGrid stroke="var(--border)" vertical={false} />
+                      <XAxis dataKey="date" tickFormatter={d => d.slice(5)} {...axis} />
+                      <YAxis {...axis} />
+                      <Tooltip contentStyle={tooltip} itemStyle={{ color: 'var(--text)' }} />
+                      <Bar dataKey="steps" name="Steps" fill={c.color} radius={[4,4,0,0]} />
+                    </BarChart>
+                  ) : (
+                    <LineChart data={filtered}>
+                      <CartesianGrid stroke="var(--border)" vertical={false} />
+                      <XAxis dataKey="date" tickFormatter={d => d.slice(5)} {...axis} />
+                      <YAxis {...axis} unit={c.unit} domain={c.key === 'stress_score' ? [0, 100] : [0, 'auto']} />
+                      <Tooltip contentStyle={tooltip} itemStyle={{ color: 'var(--text)' }} />
+                      {c.key === 'avg_hr' && <Legend />}
+                      <Line type="linear" dataKey={c.key} name={c.key === 'avg_hr' ? 'Average HR' : c.title} stroke={c.color} strokeWidth={2} connectNulls={false} />
+                      {c.key === 'avg_hr' && <Line type="linear" dataKey="resting_hr" name="Resting HR" stroke="#3b82f6" strokeWidth={2} connectNulls={false} />}
+                    </LineChart>
+                  )}
+                </ResponsiveContainer>
+              </div>
+            </section>
+          ))}
         </div>
-      )}
-
-      {filtered.length === 0 && (
-        <p style={{ margin: '32px 0', color: '#6b7280' }}>Nėra įkeltų sveikatos metrikų. Importuok standartizuotą CSV arba JSON failą.</p>
-      )}
+        <section className="card" style={{ padding: 16, minWidth: 0 }}>
+          <h3 style={{ margin: '0 0 12px', fontSize: 14 }}>Daily records</h3>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, whiteSpace: 'nowrap' }}>
+              <thead><tr style={{ background: 'var(--surface2)', color: 'var(--muted)' }}>
+                {['Date', 'Steps', 'Sleep (h)', 'Resting HR', 'Avg HR', 'Stress'].map((h,i) => <th key={h} scope="col" style={{ ...cell, textAlign: i === 0 ? 'left' : 'right' }}>{h}</th>)}
+              </tr></thead>
+              <tbody>{filtered.map(m => <tr key={m.id} style={{ borderBottom: '1px solid var(--border)' }}>
+                <td style={{ ...cell, textAlign: 'left' }}>{m.date}</td>
+                <td style={cell}>{m.steps?.toLocaleString() ?? '—'}</td>
+                <td style={cell}>{m.sleep_hours?.toFixed(1) ?? '—'}</td>
+                <td style={cell}>{m.resting_hr ?? '—'}</td>
+                <td style={cell}>{m.avg_hr ?? '—'}</td>
+                <td style={cell}>{m.stress_score ?? '—'}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+        </section>
+      </> : <div className="card" style={{ padding: 24, textAlign: 'center', color: 'var(--muted)', fontSize: 13 }}>
+        {metrics.length ? 'No health records in this period.' : 'No health records yet. Import a standardized CSV or JSON file.'}
+      </div>}
     </div>
   )
 }
