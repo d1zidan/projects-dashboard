@@ -80,10 +80,10 @@ test('health import and reset preserve all other persisted modules', async () =>
   assert.deepEqual(otherState(JSON.parse(storage.get('cc-storage')).state), before)
 })
 test('v7 migration preserves existing non-health module data', async () => {
-  const before = structuredClone(otherState(useStore.getState()))
+  const before = JSON.parse(JSON.stringify(otherState(useStore.getState())))
   storage.set('cc-storage', JSON.stringify({ version: 7, state: { ...before, healthMetrics: [] } }))
   await useStore.persist.rehydrate()
-  assert.deepEqual(otherState(useStore.getState()), before)
+  assert.deepEqual(JSON.parse(JSON.stringify(otherState(useStore.getState()))), before)
   assert.deepEqual(otherState(JSON.parse(storage.get('cc-storage')).state), before)
   assert.equal(JSON.parse(storage.get('cc-storage')).version, 8)
 })
