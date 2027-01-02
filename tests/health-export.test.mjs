@@ -13,7 +13,7 @@ test('JSON retains all records, IDs, sources and nulls without mutating input', 
 test('CSV preserves zero and missing fields and supports existing manual import', () => {
   const csv = serializeHealthExport(rows, 'csv')
   assert.equal(csv, 'date,steps,sleep_hours,resting_hr,avg_hr,stress_score\r\n2026-01-01,100,7.5,,70,\r\n2026-12-31,0,,60,,0\r\n')
-  assert.deepEqual(parseHealthImport(csv, 'health.csv', '2027-01-01'), [rows[1], rows[0]].map(({ id, ...row }) => ({ ...row, source: 'manual' })))
+  assert.deepEqual(parseHealthImport(csv, 'health.csv', '2027-01-01'), [rows[1], rows[0]].map(({ id: _id, ...row }) => ({ ...row, source: 'manual' })))
 })
 test('empty exports are valid and unsafe spreadsheet fields are rejected', () => {
   assert.equal(serializeHealthExport([], 'json'), '[]')
