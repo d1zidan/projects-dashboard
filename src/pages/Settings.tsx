@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import { serializeDashboardBackup } from '../backup'
+import { prepareRestore } from '../restore-execution'
 import { Settings as SettingsIcon, Sun, Moon, Download, Trash2, RefreshCw } from 'lucide-react'
 
 export default function Settings() {
@@ -8,7 +9,11 @@ export default function Settings() {
   const setTheme = useStore((s) => s.setTheme)
   const services = useStore((s) => s.services)
   const updateService = useStore((s) => s.updateService)
-  const [importText, setImportText] = useState('')
+  const [preview, setPreview] = useState<ReturnType<typeof prepareRestore> | null>(null)
+  const [saved, setSaved] = useState(false)
+  const [downloaded, setDownloaded] = useState(false)
+  const [confirmation, setConfirmation] = useState('')
+  const [loading, setLoading] = useState(false)
   const [importResult, setImportResult] = useState<string | null>(null)
 
   const [exportResult, setExportResult] = useState<{ ok: boolean; message: string } | null>(null)
@@ -32,29 +37,47 @@ export default function Settings() {
     }
   }
 
-  const handleImport = () => {
+  const handleFile = async (file: File) => {
+    setPreview(null)
+    setSaved(false)
+    setDownloaded(false)
+    setConfirmation('')
+    setImportResult(null)
+    setLoading(true)
     try {
-      const parsed = JSON.parse(importText)
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('bad')
-      if ('format' in parsed || 'version' in parsed || 'state' in parsed) {
-        setImportResult('Invalid legacy import: versioned backup restore is not available yet.')
-        return
-      }
-      useStore.setState((st) => ({
-        ...st,
-        projects: Array.isArray(parsed.projects) ? parsed.projects : st.projects,
-        tasks: Array.isArray(parsed.tasks) ? parsed.tasks : st.tasks,
-        content: Array.isArray(parsed.content) ? parsed.content : st.content,
-        automations: Array.isArray(parsed.automations) ? parsed.automations : st.automations,
-        services: Array.isArray(parsed.services) ? parsed.services : st.services,
-        events: Array.isArray(parsed.events) ? parsed.events : st.events,
-        notes: Array.isArray(parsed.notes) ? parsed.notes : st.notes,
-        chats: Array.isArray(parsed.chats) ? parsed.chats : st.chats,
-        theme: parsed.theme === 'light' || parsed.theme === 'dark' ? parsed.theme : st.theme,
-      }))
-      setImportResult('Imported state successfully.')
-    } catch {
-      setImportResult('Invalid JSON.')
+      if (file.size > 10 * 1024 * 1024) throw new Error('Backup exceeds 10 MB')
+      const raw = await file.text()
+      setPreview(prepareRestore(raw, useStore.getState(), localStorage))
+    } catch (error) {
+      setImportResult(error instanceof Error ? error.message : 'Backup validation failed')
+    } finally { setLoading(false) }
+  }
+
+  const downloadSafety = () => {
+    if (!preview) return
+    setSaved(false)
+    setDownloaded(false)
+    try {
+      const url = URL.createObjectURL(new Blob([preview.safetyBackup], { type: 'application/json' }))
+      try {
+        const a = document.createElement('a')
+        a.href = url
+        a.download = 'projects-dashboard-safety-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json'
+        a.click()
+        setDownloaded(true)
+      } finally { setTimeout(() => URL.revokeObjectURL(url), 1000) }
+    } catch { setImportResult('Safety backup download failed') }
+  }
+
+  const restore = () => {
+    if (!preview || !saved || !downloaded || confirmation !== 'RESTORE') return
+    try {
+      const result = preview.commitForReload(useStore.getState(), preview.safetyBackup, confirmation)
+      if (result.reloadRequired) window.location.reload()
+      else { setPreview(null); setImportResult('No changes needed.') }
+    } catch (error) {
+      setPreview(null)
+      setImportResult(error instanceof Error ? error.message : 'Restore failed')
     }
   }
 
@@ -109,12 +132,35 @@ export default function Settings() {
         <p style={{ fontSize: 12, color: 'var(--muted)' }}>Full backup includes all dashboard modules, chats and health data. The JSON file is not encrypted.</p>
         <div style={{ display: 'flex', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
           <button className="btn" onClick={handleExport}>Download full backup</button>
-          <button className="btn-ghost" onClick={handleImport}>Import legacy JSON</button>
         </div>
         {exportResult && <p role={exportResult.ok ? 'status' : 'alert'} style={{ fontSize: 12, color: exportResult.ok ? '#22c55e' : '#ef4444' }}>{exportResult.message}</p>}
-        <p style={{ fontSize: 12, color: 'var(--muted)' }}>Versioned backup restore is coming in a later update. Legacy import can overwrite existing modules.</p>
-        <textarea className="input" rows={4} value={importText} onChange={(e) => setImportText(e.target.value)} placeholder="Paste JSON to import…" />
-        {importResult && <div style={{ marginTop: 8, fontSize: 12, color: importResult.startsWith('Invalid') ? '#ef4444' : '#22c55e' }}>{importResult}</div>}
+        <h3 style={{ fontSize: 14 }}>Restore Backup</h3>
+        <p style={{ fontSize: 12, color: 'var(--muted)' }}>Close other dashboard tabs before restoring. Full, legacy and Health JSON supported (10 MB maximum).</p>
+        <input aria-label="Select backup file" type="file" accept=".json,application/json" disabled={loading} onChange={e => {
+          const file = e.currentTarget.files?.[0]
+          e.currentTarget.value = ''
+          if (file) void handleFile(file)
+        }} />
+        {loading && <p role="status">Validating backup…</p>}
+        {preview && <div style={{ marginTop: 16, display: 'grid', gap: 10 }}>
+          <strong>Backup validated — {preview.kind}</strong>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', fontSize: 12, textAlign: 'left' }}>
+              <thead><tr>{['Module','Current','Backup','Added','Changed','Removed','Unchanged','Order changed'].map(h => <th key={h}>{h}</th>)}</tr></thead>
+              <tbody>{preview.plan.modules.map(m => <tr key={m.key}><td>{m.key}</td><td>{m.current}</td><td>{m.backup}</td><td>{m.added}</td><td>{m.changed}</td><td>{m.removed}</td><td>{m.unchanged}</td><td>{m.orderChanged ? 'Yes' : 'No'}</td></tr>)}</tbody>
+            </table>
+          </div>
+          {preview.plan.settings.map(s => <div key={s.key} style={{ fontSize: 12 }}>{s.key}: {String(s.current)} → {String(s.backup)}</div>)}
+          <p role="status">{preview.plan.hasChanges ? 'Restore replaces the indicated data. Save the unencrypted safety backup securely before continuing.' : 'No changes detected.'}</p>
+          <button className="btn-ghost" onClick={downloadSafety}>Download safety backup</button>
+          <label><input type="checkbox" disabled={!downloaded} checked={saved} onChange={e => setSaved(e.target.checked)} /> I have saved my safety backup.</label>
+          <label>Type RESTORE to confirm <input className="input" value={confirmation} onChange={e => setConfirmation(e.target.value)} autoComplete="off" /></label>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button className="btn" disabled={!saved || !downloaded || confirmation !== 'RESTORE' || !preview.plan.hasChanges} onClick={restore}>Restore backup</button>
+            <button className="btn-ghost" onClick={() => setPreview(null)}>Cancel</button>
+          </div>
+        </div>}
+        {importResult && <p role="status" style={{ fontSize: 12 }}>{importResult}</p>}
       </div>
 
       <div className="card" style={{ padding: 16 }}>
