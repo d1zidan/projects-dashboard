@@ -1,8 +1,8 @@
 import { useStore } from '../store'
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, CartesianGrid } from 'recharts'
-import { FileText, Footprints, Moon, HeartPulse, Activity } from 'lucide-react'
-import { localDate, parseHealthImport, filterHealthMetrics, summarizeHealthMetrics } from '../health'
+import { Download, FileText, Footprints, Moon, HeartPulse, Activity } from 'lucide-react'
+import { localDate, parseHealthImport, filterHealthMetrics, summarizeHealthMetrics, serializeHealthExport } from '../health'
 export default function Health() {
   const metrics = useStore((s) => s.healthMetrics)
   const importHealthMetrics = useStore((s) => s.importHealthMetrics)
@@ -12,6 +12,28 @@ export default function Health() {
   const [importing, setImporting] = useState(false)
   const [importSummary, setImportSummary] = useState<string | null>(null)
   const [importError, setImportError] = useState<string | null>(null)
+
+  const [exportResult, setExportResult] = useState<{ ok: boolean; message: string } | null>(null)
+  const handleExport = (format: 'csv' | 'json') => {
+    try {
+      const rows = useStore.getState().healthMetrics
+      const blob = new Blob([serializeHealthExport(rows, format)], {
+        type: format === 'csv' ? 'text/csv;charset=utf-8' : 'application/json',
+      })
+      const url = URL.createObjectURL(blob)
+      try {
+        const a = document.createElement('a')
+        a.href = url
+        a.download = 'projects-dashboard-health-' + new Date().toISOString().replace(/[:.]/g, '-') + '.' + format
+        a.click()
+        setExportResult({ ok: true, message: 'Download requested: ' + rows.length + ' records. Keep the file secure.' })
+      } finally {
+        setTimeout(() => URL.revokeObjectURL(url), 1000)
+      }
+    } catch {
+      setExportResult({ ok: false, message: 'Health export failed.' })
+    }
+  }
 
   const handleImport = async (file: File) => {
     setImporting(true)
@@ -72,6 +94,18 @@ export default function Health() {
           <FileText size={14} /> {importing ? 'Importing...' : 'Import CSV / JSON'}
         </button>
       </div>
+      <section className="card" style={{ padding: 16 }}>
+        <h2 style={{ margin: '0 0 8px', fontSize: 14 }}>Health Data Export</h2>
+        <p style={{ fontSize: 12, color: 'var(--muted)' }}>Export all {metrics.length} records, regardless of the selected period. Files are not encrypted. JSON retains IDs and sources; CSV contains daily metric columns.</p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {(['csv', 'json'] as const).map(format => (
+            <button key={format} type="button" className="btn-ghost" onClick={() => handleExport(format)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <Download size={14} /> Export {format.toUpperCase()}
+            </button>
+          ))}
+        </div>
+        {exportResult && <p role={exportResult.ok ? 'status' : 'alert'} style={{ fontSize: 12, color: exportResult.ok ? 'var(--text)' : '#ef4444' }}>{exportResult.message}</p>}
+      </section>
       {importSummary && <p role="status" style={{ margin: 0, fontSize: 13, color: 'var(--text)' }}>{importSummary}</p>}
       {importError && <p role="alert" style={{ margin: 0, fontSize: 13, color: 'var(--text)', borderLeft: '3px solid #ef4444', paddingLeft: 10 }}>{importError}</p>}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
