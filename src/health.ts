@@ -100,3 +100,16 @@ export function summarizeHealthMetrics(filtered: HealthMetric[]) {
 
   return { totalSteps, avgSleep, avgHR, avgStress }
 }
+
+const EXPORT_FIELDS = ['date', 'steps', 'sleep_hours', 'resting_hr', 'avg_hr', 'stress_score'] as const
+
+export function serializeHealthExport(metrics: readonly HealthMetric[], format: 'csv' | 'json'): string {
+  const sorted = [...metrics].sort((a, b) => a.date.localeCompare(b.date))
+  if (format === 'json') return JSON.stringify(sorted, null, 2)
+  const escape = (value: string | number | null) => {
+    const text = value === null ? '' : String(value)
+    if (/^[=+@\-\t\r\n]/.test(text)) throw new Error('Unsafe CSV field')
+    return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text
+  }
+  return [EXPORT_FIELDS.join(','), ...sorted.map(row => EXPORT_FIELDS.map(key => escape(row[key])).join(','))].join('\r\n') + '\r\n'
+}
