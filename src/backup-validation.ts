@@ -14,7 +14,7 @@ const array = (rule: Rule): Rule => v => Array.isArray(v) && v.every(rule)
 const obj = (v: unknown): v is Obj => v !== null && typeof v === 'object' && !Array.isArray(v)
 const safeUrl: Rule = v => {
   if (v === '') return true
-  if (typeof v !== 'string' || /[\u0000-\u0020\u007f]/.test(v)) return false
+  if (typeof v !== 'string' || Array.from(v).some(c => c.charCodeAt(0) <= 32 || c.charCodeAt(0) === 127)) return false
   try {
     const url = new URL(v)
     return (url.protocol === 'https:' || url.protocol === 'http:') && !url.username && !url.password
